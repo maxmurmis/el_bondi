@@ -16,7 +16,10 @@
       "damage": 6,
       "rangeTiles": 2,
       "cooldownMs": 700,
-      "reward": 10
+      "reward": 10,
+      "speedTilesPerSec": 1.2,
+      "leashTiles": 1.5,
+      "revealTiles": 7
     },
     "lider": {
       "name": "Líder de la barra",
@@ -24,7 +27,10 @@
       "damage": 25,
       "rangeTiles": 3,
       "cooldownMs": 1500,
-      "reward": 30
+      "reward": 30,
+      "speedTilesPerSec": 0.6,
+      "leashTiles": 1.0,
+      "revealTiles": 7
     },
     "sindicalista": {
       "name": "Sindicalista",
@@ -33,7 +39,10 @@
       "rangeTiles": 2.5,
       "cooldownMs": 1000,
       "reward": 20,
-      "slowFactor": 0.5
+      "slowFactor": 0.5,
+      "speedTilesPerSec": 0.9,
+      "leashTiles": 2.0,
+      "revealTiles": 7
     },
     "musicalizador": {
       "name": "Musicalizador",
@@ -42,7 +51,10 @@
       "rangeTiles": 3,
       "cooldownMs": 1000,
       "reward": 20,
-      "buffMultiplier": 1.3
+      "buffMultiplier": 1.3,
+      "speedTilesPerSec": 0.5,
+      "leashTiles": 1.0,
+      "revealTiles": 7
     },
     "balconero": {
       "name": "Balconero",
@@ -50,7 +62,10 @@
       "damage": 14,
       "rangeTiles": 4.5,
       "cooldownMs": 1600,
-      "reward": 25
+      "reward": 25,
+      "speedTilesPerSec": 0.4,
+      "leashTiles": 0.8,
+      "revealTiles": 8
     }
   },
   "actions": {

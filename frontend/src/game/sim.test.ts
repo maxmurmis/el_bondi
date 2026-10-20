@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { balance, type Balance } from './balance';
 import type { LevelDef } from './levels';
-import { chooseBranch, createSim, nextFork, step, useAction } from './sim';
+import { actionTargets, chooseBranch, createSim, nextFork, step, useAction } from './sim';
+import { distance } from './levels';
 
 const STRAIGHT: LevelDef = {
   id: 'recta',
@@ -15,6 +16,7 @@ const STRAIGHT: LevelDef = {
   start: 's',
   exit: 'e',
   defenders: [],
+  map: { x: 0, y: 0 },
 };
 
 const FORK: LevelDef = {
@@ -154,6 +156,60 @@ describe('defensores', () => {
   });
 });
 
+describe('aparición y movimiento', () => {
+  const far = withDefenders([{ type: 'barra', col: 18, row: 7 }]);
+
+  it('un defensor lejano está oculto: no ataca ni se puede apuntar', () => {
+    const s = createSim(far, { balance: harmlessBus() });
+    s.coins = 1000;
+    step(s, 1000);
+    expect(s.defenders[0].revealed).toBe(false);
+    expect(actionTargets(s, 'refuerzos')).toEqual([]);
+    expect(s.bus.hp).toBe(s.bus.maxHp);
+  });
+
+  it('aparece cuando el bondi se acerca a su radio', () => {
+    const s = createSim(far, { balance: harmlessBus() });
+    const reveal = balance.defenders.barra.revealTiles;
+    while (!s.defenders[0].revealed && s.outcome === 'playing') {
+      expect(distance(s.bus.pos, s.defenders[0].home)).toBeGreaterThan(reveal - 0.1);
+      step(s, 50);
+    }
+    expect(s.events.some((e) => e.kind === 'defenderRevealed')).toBe(true);
+    expect(distance(s.bus.pos, s.defenders[0].home)).toBeLessThanOrEqual(reveal);
+  });
+
+  it('se mueve pero nunca sale de su radio de influencia', () => {
+    for (let seed = 1; seed <= 5; seed++) {
+      const s = createSim(withDefenders([{ type: 'sindicalista', col: 10, row: 8 }]), { seed, balance: harmlessBus() });
+      let moved = false;
+      while (s.outcome === 'playing') {
+        step(s, 100);
+        const d = s.defenders[0];
+        if (distance(d.pos, d.home) > 0.01) moved = true;
+        expect(distance(d.pos, d.home)).toBeLessThanOrEqual(balance.defenders.sindicalista.leashTiles + 1e-6);
+      }
+      expect(moved).toBe(true);
+    }
+  });
+
+  it('persigue al bondi cuando pasa cerca', () => {
+    const s = createSim(withDefenders([{ type: 'barra', col: 10, row: 8 }]), { balance: harmlessBus() });
+    while (s.bus.pos.x < 10) step(s, 100);
+    // The bus runs along row 5, above the defender's home at row 8: chasing pulls it up.
+    expect(s.defenders[0].pos.y).toBeLessThan(8 - 1);
+  });
+
+  it('aturdido no se mueve', () => {
+    const s = createSim(withDefenders([{ type: 'barra', col: 2, row: 8 }]), { balance: harmlessBus() });
+    step(s, 1);
+    s.defenders[0].stunnedLeft = 60_000;
+    const pos = { ...s.defenders[0].pos };
+    step(s, 3000);
+    expect(s.defenders[0].pos).toEqual(pos);
+  });
+});
+
 describe('ataque básico y monedas', () => {
   it('el ataque básico mata a un barra y paga la recompensa', () => {
     const s = createSim(withDefenders([{ type: 'barra', col: 2, row: 6 }]));
@@ -183,6 +239,7 @@ describe('acciones', () => {
 
   it('cobra, aplica poder × coeficiente y entra en recarga', () => {
     const s = createSim(lvl, { balance: harmlessBus() });
+    step(s, 1);
     s.coins = 100;
     const action = balance.actions.bajar_hinchas;
     expect(useAction(s, 'bajar_hinchas')).toBe('ok');
@@ -197,6 +254,7 @@ describe('acciones', () => {
 
   it('coimear al comisario aturde al defensor más peligroso', () => {
     const s = createSim(lvl, { balance: harmlessBus() });
+    step(s, 1);
     s.coins = 100;
     expect(useAction(s, 'coimear_comisario')).toBe('ok');
     expect(s.defenders[1].stunnedLeft).toBeGreaterThan(0);
@@ -205,6 +263,7 @@ describe('acciones', () => {
 
   it('cortar la luz aturde a todos en el radio', () => {
     const s = createSim(lvl, { balance: harmlessBus(), deck: ['bajar_hinchas', 'refuerzos', 'cortar_luz', 'jueguitos'] });
+    step(s, 1);
     s.coins = 100;
     expect(useAction(s, 'cortar_luz')).toBe('ok');
     expect(s.defenders.every((d) => d.stunnedLeft > 0)).toBe(true);

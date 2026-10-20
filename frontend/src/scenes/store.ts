@@ -1,7 +1,9 @@
 import type Phaser from 'phaser';
+import { music } from '../audio/cumbia';
 import { loadProgress, saveProgress, type Progress } from '../game/progression';
+import { loadSettings, saveSettings, type Settings } from '../game/settings';
 
-/** Progress lives in the game registry while playing and in localStorage between sessions. */
+/** Progress and settings live in the game registry while playing and in localStorage between sessions. */
 
 function storage(): Storage | undefined {
   try {
@@ -31,4 +33,21 @@ export function resetProgress() {
   } catch {
     // Nothing to reset if storage is blocked.
   }
+}
+
+export function getSettings(scene: Phaser.Scene): Settings {
+  let s = scene.registry.get('settings') as Settings | undefined;
+  if (!s) {
+    s = loadSettings(storage());
+    scene.registry.set('settings', s);
+  }
+  return s;
+}
+
+/** Save settings and apply them to the music right away. */
+export function setSettings(scene: Phaser.Scene, s: Settings) {
+  scene.registry.set('settings', s);
+  saveSettings(storage(), s);
+  music.setVolume(s.volume);
+  music.setEnabled(s.musicOn);
 }

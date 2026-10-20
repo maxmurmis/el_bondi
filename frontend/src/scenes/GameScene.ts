@@ -1,12 +1,14 @@
 import Phaser from 'phaser';
 import { greedyTurn } from '../game/autoplay';
 import { balance } from '../game/balance';
+import { decorations, isStreet } from '../game/decor';
 import { gridToScreen, TILE_H, TILE_W } from '../game/iso';
 import { levels, nodePoint, outgoing, type LevelDef, type Point } from '../game/levels';
 import { applyRunResult, applyUpgrades, isLevelUnlocked, progression } from '../game/progression';
 import { actionTargets, chooseBranch, createSim, drainEvents, nextFork, step, useAction, type SimState } from '../game/sim';
+import { drawHouse, drawLamp, drawStadium, hasTexture, sprite } from './draw';
 import { getProgress, setProgress } from './store';
-import { COLORS, DEFENDER_LOOK, FONT } from './theme';
+import { COLORS, DEFENDER_LOOK, DEPTH, FONT } from './theme';
 import { money } from './ui';
 
 interface GameData {
@@ -25,14 +27,25 @@ const ISO_RADIUS_X = (TILE_W / 2) * Math.SQRT2;
 const ISO_RADIUS_Y = (TILE_H / 2) * Math.SQRT2;
 const MAX_FRAME_MS = 100;
 
-/** One run of one level. Reads SimState every frame and renders it with placeholder shapes. */
+/*
+ * One run of one level. Reads SimState every frame and renders it.
+ * Each visual uses its sprite when the PNG exists (see assetSpecs.ts) and a placeholder shape when not.
+ *
+ *   ground (render texture, once) ─ tiles or diamonds, street
+ *   world  (depth = screen y)      ─ houses, lamps, stadium, defenders, bus
+ *   overlay                        ─ hp bars, shots, ranges, placeholder defenders
+ *   hud                            ─ top bar, deck buttons, fork hint, end screen
+ */
 export class GameScene extends Phaser.Scene {
   private levelIndex = 0;
   private level!: LevelDef;
   private sim!: SimState;
   private origin: Point = { x: 0, y: 0 };
-  private dynamic!: Phaser.GameObjects.Graphics;
+  private overlay!: Phaser.GameObjects.Graphics;
   private bus!: Phaser.GameObjects.Container;
+  private busSprite: Phaser.GameObjects.Image | null = null;
+  private defenderSprites: Array<Phaser.GameObjects.Image | null> = [];
+  private decor: Array<{ obj: Phaser.GameObjects.Image | Phaser.GameObjects.Graphics; x: number; y: number; tall: boolean }> = [];
   private hud!: Phaser.GameObjects.Text;
   private hpBar!: Phaser.GameObjects.Graphics;
   private forkHint!: Phaser.GameObjects.Text;
@@ -61,6 +74,9 @@ export class GameScene extends Phaser.Scene {
     this.arrowsFork = null;
     this.labels = [];
     this.flashes = [];
+    this.defenderSprites = [];
+    this.decor = [];
+    this.busSprite = null;
     this.hoverAction = null;
     this.paused = false;
     this.ended = false;
@@ -72,26 +88,36 @@ export class GameScene extends Phaser.Scene {
 
   create() {
     const { cols, rows } = this.level;
-    this.origin = { x: rows * (TILE_W / 2) + 200, y: 160 };
+    this.origin = { x: rows * (TILE_W / 2) + 200, y: 260 };
     const worldW = (cols + rows) * (TILE_W / 2) + 400;
-    const worldH = (cols + rows) * (TILE_H / 2) + 400;
+    const worldH = (cols + rows) * (TILE_H / 2) + 500;
     this.cameras.main.setBounds(0, 0, worldW, worldH);
+    this.cameras.main.setBackgroundColor(0x7cb342);
 
-    this.drawGround();
-    this.dynamic = this.add.graphics().setDepth(10);
+    this.drawGround(worldW, worldH);
+    this.drawDecor();
+    this.overlay = this.add.graphics().setDepth(DEPTH.overlay);
+
     this.level.defenders.forEach((d, i) => {
       const look = DEFENDER_LOOK[d.type];
       const p = this.toScreen({ x: d.col, y: d.row });
+      this.defenderSprites[i] = hasTexture(this, d.type) ? sprite(this, d.type, p.x, p.y).setVisible(false) : null;
       this.labels[i] = this.add
         .text(p.x, p.y - look.radius, look.label, { fontFamily: FONT, fontSize: '11px', color: '#fff', fontStyle: 'bold' })
         .setOrigin(0.5)
-        .setDepth(12);
+        .setDepth(DEPTH.overlay + 1)
+        .setVisible(false);
     });
 
-    this.bus = this.add.container(0, 0).setDepth(20);
-    const body = this.add.rectangle(0, -12, 46, 22, COLORS.river).setStrokeStyle(2, 0xffffff);
-    const band = this.add.line(0, 0, -12, -22, 10, -1, 0xffffff).setLineWidth(4).setOrigin(0);
-    this.bus.add([body, band]);
+    this.bus = this.add.container(0, 0);
+    if (hasTexture(this, 'bondi_se')) {
+      this.busSprite = sprite(this, 'bondi_se', 0, 6);
+      this.bus.add(this.busSprite);
+    } else {
+      const body = this.add.rectangle(0, -12, 46, 22, COLORS.river).setStrokeStyle(2, 0xffffff);
+      const band = this.add.line(0, 0, -12, -22, 10, -1, 0xffffff).setLineWidth(4).setOrigin(0);
+      this.bus.add([body, band]);
+    }
     this.cameras.main.startFollow(this.bus, true, 0.08, 0.08);
 
     this.buildHud();
@@ -99,50 +125,77 @@ export class GameScene extends Phaser.Scene {
     this.render();
   }
 
-  private drawGround() {
-    const g = this.add.graphics().setDepth(0);
+  private drawGround(worldW: number, worldH: number) {
+    const rt = this.add.renderTexture(0, 0, worldW, worldH).setOrigin(0).setDepth(DEPTH.ground);
+    const useTiles = hasTexture(this, 'suelo_1') && hasTexture(this, 'calle');
+    const g = this.make.graphics({}, false);
     for (let c = 0; c < this.level.cols; c++) {
       for (let r = 0; r < this.level.rows; r++) {
         const { x, y } = this.toScreen({ x: c, y: r });
+        const street = isStreet(this.level, c, r);
+        if (useTiles) {
+          const key = street ? 'calle' : (c * 7 + r * 13) % 5 === 0 && hasTexture(this, 'suelo_2') ? 'suelo_2' : 'suelo_1';
+          const img = this.make.image({ key, add: false }).setScale(TILE_W / 256);
+          rt.draw(img, x, y);
+          img.destroy();
+          continue;
+        }
         const pts = [
           new Phaser.Math.Vector2(x, y - TILE_H / 2),
           new Phaser.Math.Vector2(x + TILE_W / 2, y),
           new Phaser.Math.Vector2(x, y + TILE_H / 2),
           new Phaser.Math.Vector2(x - TILE_W / 2, y),
         ];
-        g.fillStyle((c + r) % 2 ? COLORS.tileA : COLORS.tileB, 1);
+        g.fillStyle(street ? ((c + r) % 2 ? 0x8d8d8d : 0x9e9e9e) : (c + r) % 2 ? 0xc8b48a : 0xd4c29c, 1);
         g.fillPoints(pts, true);
-        g.lineStyle(1, COLORS.tileLine, 1);
+        g.lineStyle(1, 0x000000, 0.12);
         g.strokePoints(pts, true);
       }
     }
-    g.lineStyle(14, COLORS.street, 1);
-    for (const [from, to] of this.level.edges) {
-      const a = this.toScreen(nodePoint(this.level, from));
-      const b = this.toScreen(nodePoint(this.level, to));
-      g.lineBetween(a.x, a.y, b.x, b.y);
-    }
+    if (!useTiles) rt.draw(g, 0, 0);
+    g.destroy();
     const exit = this.toScreen(nodePoint(this.level, this.level.exit));
-    g.fillStyle(0x2e7d32, 1).fillCircle(exit.x, exit.y, 16);
-    this.add.text(exit.x, exit.y - 34, 'LLEGADA', { fontFamily: FONT, fontSize: '14px', color: COLORS.good, fontStyle: 'bold' }).setOrigin(0.5).setDepth(5);
+    this.add.circle(exit.x, exit.y, 16, 0x2e7d32).setDepth(DEPTH.world + exit.y - 1);
+    this.add
+      .text(exit.x, exit.y - 34, 'LLEGADA', { fontFamily: FONT, fontSize: '16px', color: '#ffffff', fontStyle: 'bold', stroke: '#1b5e20', strokeThickness: 5 })
+      .setOrigin(0.5)
+      .setDepth(DEPTH.overlay);
+  }
+
+  private drawDecor() {
+    decorations(this.level).forEach((d, i) => {
+      const { x, y } = this.toScreen({ x: d.col, y: d.row });
+      const depth = DEPTH.world + y;
+      const tall = d.kind !== 'farol';
+      if (hasTexture(this, d.kind)) {
+        this.decor.push({ obj: sprite(this, d.kind, x, y + TILE_H / 2).setDepth(depth), x, y, tall });
+        return;
+      }
+      const g = this.add.graphics().setDepth(depth);
+      if (d.kind === 'farol') drawLamp(g, x, y);
+      else if (d.kind === 'bombonera') drawStadium(g, x, y);
+      else drawHouse(g, x, y + TILE_H / 2, i * 3 + d.col);
+      this.decor.push({ obj: g, x, y, tall });
+    });
   }
 
   private buildHud() {
     const w = this.scale.width;
     const h = this.scale.height;
-    this.add.rectangle(0, 0, w, 64, 0x000000, 0.55).setOrigin(0).setScrollFactor(0).setDepth(100);
-    this.hud = this.add.text(16, 10, '', { fontFamily: FONT, fontSize: '16px', color: COLORS.text }).setScrollFactor(0).setDepth(101);
-    this.hpBar = this.add.graphics().setScrollFactor(0).setDepth(101);
+    const D = DEPTH.hud;
+    this.add.rectangle(0, 0, w, 64, 0x000000, 0.55).setOrigin(0).setScrollFactor(0).setDepth(D);
+    this.hud = this.add.text(16, 10, '', { fontFamily: FONT, fontSize: '16px', color: COLORS.text }).setScrollFactor(0).setDepth(D + 1);
+    this.hpBar = this.add.graphics().setScrollFactor(0).setDepth(D + 1);
     this.add
-      .text(w - 16, 12, '1-4 acciones · D debug · F x2 · P pausa · R reiniciar · Esc menú', { fontFamily: FONT, fontSize: '13px', color: COLORS.muted })
+      .text(w - 16, 12, '1-4 acciones · D debug · F x2 · P pausa · R reiniciar · Esc mapa', { fontFamily: FONT, fontSize: '13px', color: COLORS.muted })
       .setOrigin(1, 0)
       .setScrollFactor(0)
-      .setDepth(101);
+      .setDepth(D + 1);
     this.forkHint = this.add
       .text(w / 2, 80, '', { fontFamily: FONT, fontSize: '16px', color: COLORS.gold, backgroundColor: '#000000aa', padding: { x: 10, y: 6 } })
       .setOrigin(0.5, 0)
       .setScrollFactor(0)
-      .setDepth(101);
+      .setDepth(D + 1);
 
     const bw = 250;
     const gap = 14;
@@ -151,16 +204,20 @@ export class GameScene extends Phaser.Scene {
       const a = this.sim.balance.actions[id];
       const x = (w - total) / 2 + i * (bw + gap);
       const y = h - 84;
-      const box = this.add.rectangle(x, y, bw, 70, 0x2b303b).setOrigin(0).setStrokeStyle(2, 0x4a5262).setScrollFactor(0).setDepth(100);
-      const cd = this.add.rectangle(x, y, bw, 70, 0x000000, 0.6).setOrigin(0).setScrollFactor(0).setDepth(101);
+      const box = this.add.rectangle(x, y, bw, 70, 0x2b303b).setOrigin(0).setStrokeStyle(2, 0x4a5262).setScrollFactor(0).setDepth(D);
+      const icon = `accion_${id}`;
+      const withIcon = hasTexture(this, icon);
+      if (withIcon) this.add.image(x + 34, y + 35, icon).setDisplaySize(52, 52).setScrollFactor(0).setDepth(D + 1);
+      const cd = this.add.rectangle(x, y, bw, 70, 0x000000, 0.6).setOrigin(0).setScrollFactor(0).setDepth(D + 2);
       const label = this.add
-        .text(x + 12, y + 10, `[${i + 1}] ${a.name}\n$${a.cost} · recarga ${a.cooldownMs / 1000}s`, {
+        .text(x + (withIcon ? 68 : 12), y + 10, `[${i + 1}] ${a.name}\n$${a.cost} · recarga ${(a.cooldownMs / 1000).toFixed(1)}s`, {
           fontFamily: FONT,
           fontSize: '14px',
           color: COLORS.text,
+          wordWrap: { width: bw - (withIcon ? 76 : 20) },
         })
         .setScrollFactor(0)
-        .setDepth(102);
+        .setDepth(D + 3);
       box.setInteractive({ useHandCursor: true });
       box.on('pointerdown', () => this.fire(id));
       box.on('pointerover', () => (this.hoverAction = id));
@@ -176,9 +233,10 @@ export class GameScene extends Phaser.Scene {
     kb.on('keydown-F', () => (this.speed = this.speed === 1 ? 2 : 1));
     kb.on('keydown-P', () => (this.paused = !this.paused));
     kb.on('keydown-R', () => this.scene.restart({ levelIndex: this.levelIndex, deck: this.sim.deck }));
-    kb.on('keydown-ESC', () => this.scene.start('menu'));
+    kb.on('keydown-ESC', () => this.scene.start('map'));
     kb.on('keydown-N', () => {
       if (this.ended && this.levelIndex + 1 < levels.length && isLevelUnlocked(getProgress(this), this.levelIndex + 1)) {
+        this.registry.set('mapSelected', this.levelIndex + 1);
         this.scene.start('game', { levelIndex: this.levelIndex + 1, deck: this.sim.deck });
       }
     });
@@ -210,6 +268,9 @@ export class GameScene extends Phaser.Scene {
       } else if (e.kind === 'defenderShot') {
         const color = s.defenders[e.source].type === 'balconero' ? 0xce93d8 : 0x64b5f6;
         this.flashes.push({ from: s.defenders[e.source].pos, to: s.bus.pos, color, ttl: 120 });
+        if (this.busSprite) this.tweens.add({ targets: this.busSprite, angle: { from: -2, to: 2 }, duration: 60, yoyo: true });
+      } else if (e.kind === 'defenderRevealed') {
+        this.floatText(s.defenders[e.target].pos, '¡!', COLORS.bad, 22);
       } else if (e.kind === 'defenderKilled') {
         this.floatText(s.defenders[e.target].pos, `+$${e.reward}`, COLORS.gold);
       } else if (e.kind === 'actionUsed') {
@@ -224,19 +285,21 @@ export class GameScene extends Phaser.Scene {
   private floatText(p: Point, text: string, color: string, size = 16) {
     const sp = this.toScreen(p);
     const t = this.add
-      .text(sp.x, sp.y - 40, text, { fontFamily: FONT, fontSize: `${size}px`, color, fontStyle: 'bold', stroke: '#000', strokeThickness: 4 })
+      .text(sp.x, sp.y - 50, text, { fontFamily: FONT, fontSize: `${size}px`, color, fontStyle: 'bold', stroke: '#000', strokeThickness: 4 })
       .setOrigin(0.5)
-      .setDepth(50);
-    this.tweens.add({ targets: t, y: sp.y - 90, alpha: 0, duration: 1100, onComplete: () => t.destroy() });
+      .setDepth(DEPTH.floating);
+    this.tweens.add({ targets: t, y: sp.y - 100, alpha: 0, duration: 1100, onComplete: () => t.destroy() });
   }
 
   private render() {
     const s = this.sim;
-    const g = this.dynamic;
+    const g = this.overlay;
     g.clear();
+    const now = this.time.now;
 
     const busScreen = this.toScreen(s.bus.pos);
-    this.bus.setPosition(busScreen.x, busScreen.y);
+    this.bus.setPosition(busScreen.x, busScreen.y + Math.sin(now / 90) * 1.2).setDepth(DEPTH.world + busScreen.y);
+    if (this.busSprite) this.orientBus();
 
     const range = (p: Point, tiles: number, color: number, alpha: number) => {
       const sp = this.toScreen(p);
@@ -247,41 +310,99 @@ export class GameScene extends Phaser.Scene {
       range(s.bus.pos, s.balance.actions[this.hoverAction].radiusTiles, 0x69f0ae, 0.9);
       for (const t of actionTargets(s, this.hoverAction)) {
         const sp = this.toScreen(t.defender.pos);
-        g.lineStyle(3, 0x69f0ae, 1).strokeCircle(sp.x, sp.y, DEFENDER_LOOK[t.defender.type].radius + 6);
+        g.lineStyle(3, 0x69f0ae, 1).strokeEllipse(sp.x, sp.y, 44, 22);
       }
     }
     if (this.debug) range(s.bus.pos, s.balance.bus.basicAttack.rangeTiles, 0xffffff, 0.5);
 
-    const order = [...s.defenders].sort((a, b) => a.pos.x + a.pos.y - (b.pos.x + b.pos.y));
-    for (const d of order) {
+    for (const d of s.defenders) {
       const look = DEFENDER_LOOK[d.type];
       const sp = this.toScreen(d.pos);
-      const cy = sp.y - look.radius;
       const label = this.labels[d.id];
-      if (!d.alive) {
-        g.lineStyle(3, 0x555b66, 1);
-        g.lineBetween(sp.x - 6, sp.y - 6, sp.x + 6, sp.y + 6).lineBetween(sp.x - 6, sp.y + 6, sp.x + 6, sp.y - 6);
+      const spr = this.defenderSprites[d.id];
+      if (!d.revealed) {
         label.setVisible(false);
+        spr?.setVisible(false);
         continue;
       }
-      g.fillStyle(0x000000, 0.3).fillEllipse(sp.x, sp.y, look.radius * 2.2, look.radius);
-      g.fillStyle(look.color, 1).fillCircle(sp.x, cy, look.radius);
-      g.lineStyle(2, d.stunnedLeft > 0 ? 0x69f0ae : 0xffd54f, 1).strokeCircle(sp.x, cy, look.radius);
-      label.setText(d.stunnedLeft > 0 ? 'zz' : DEFENDER_LOOK[d.type].label);
+      // Pop-in: grow from small to full size, with a little overshoot, over 300 ms.
+      const pop = Math.min(1, (s.timeMs - d.revealedAtMs) / 300);
+      const scale = (0.3 + 0.7 * pop) * (pop < 1 ? 1 + 0.25 * Math.sin(pop * Math.PI) : 1);
+      if (!d.alive) {
+        label.setVisible(false);
+        if (spr) spr.setVisible(true).setAlpha(0.35).setAngle(80).setTint(0x777777).setPosition(sp.x, sp.y).setDepth(DEPTH.world + sp.y - 5);
+        else {
+          g.lineStyle(3, 0x555b66, 1);
+          g.lineBetween(sp.x - 6, sp.y - 6, sp.x + 6, sp.y + 6).lineBetween(sp.x - 6, sp.y + 6, sp.x + 6, sp.y - 6);
+        }
+        continue;
+      }
+      const stunned = d.stunnedLeft > 0;
+      let top: number;
+      if (spr) {
+        if (spr.getData('base') === undefined) spr.setData('base', spr.scaleX);
+        const base = spr.getData('base') as number;
+        const bob = stunned ? 0 : Math.abs(Math.sin(now / 160 + d.id)) * 3;
+        spr
+          .setVisible(true)
+          .setScale(base * scale)
+          .setPosition(sp.x, sp.y - bob)
+          .setFlipX(busScreen.x < sp.x)
+          .setDepth(DEPTH.world + sp.y);
+        if (stunned) spr.setTint(0x9effd4);
+        else spr.clearTint();
+        top = sp.y - spr.displayHeight;
+        label.setVisible(stunned).setText('zz').setPosition(sp.x, top - 4);
+      } else {
+        const radius = look.radius * scale;
+        const cy = sp.y - radius;
+        g.fillStyle(0x000000, 0.3).fillEllipse(sp.x, sp.y, radius * 2.2, radius);
+        g.fillStyle(look.color, 1).fillCircle(sp.x, cy, radius);
+        g.lineStyle(2, stunned ? 0x69f0ae : 0xffd54f, 1).strokeCircle(sp.x, cy, radius);
+        label.setVisible(true).setText(stunned ? 'zz' : look.label).setPosition(sp.x, cy);
+        top = cy - radius;
+      }
       const bw = 30;
-      g.fillStyle(0x000000, 0.7).fillRect(sp.x - bw / 2, cy - look.radius - 10, bw, 5);
-      g.fillStyle(0x66bb6a, 1).fillRect(sp.x - bw / 2, cy - look.radius - 10, (bw * d.hp) / d.maxHp, 5);
-      if (this.debug) range(d.pos, s.balance.defenders[d.type].rangeTiles, look.color, 0.6);
+      g.fillStyle(0x000000, 0.7).fillRect(sp.x - bw / 2, top - 10, bw, 5);
+      g.fillStyle(0x66bb6a, 1).fillRect(sp.x - bw / 2, top - 10, (bw * d.hp) / d.maxHp, 5);
+      if (this.debug) {
+        range(d.pos, s.balance.defenders[d.type].rangeTiles, look.color, 0.6);
+        range(d.home, s.balance.defenders[d.type].leashTiles, 0xffffff, 0.25);
+      }
     }
 
     for (const f of this.flashes) {
       const a = this.toScreen(f.from);
       const b = this.toScreen(f.to);
-      g.lineStyle(3, f.color, Math.min(1, f.ttl / 120)).lineBetween(a.x, a.y - 14, b.x, b.y - 14);
+      g.lineStyle(3, f.color, Math.min(1, f.ttl / 120)).lineBetween(a.x, a.y - 18, b.x, b.y - 18);
     }
 
+    this.fadeOccluders(busScreen);
     this.renderForkArrows();
     this.renderHud();
+  }
+
+  /** Make buildings see-through when they stand in front of the bus or a visible defender. */
+  private fadeOccluders(busScreen: Point) {
+    const actors = [busScreen, ...this.sim.defenders.filter((d) => d.revealed && d.alive).map((d) => this.toScreen(d.pos))];
+    for (const d of this.decor) {
+      if (!d.tall) continue;
+      const hides = actors.some((a) => d.y > a.y && d.y - a.y < 140 && Math.abs(d.x - a.x) < 70);
+      d.obj.setAlpha(hides ? 0.35 : 1);
+    }
+  }
+
+  /** Pick the bus sprite for the direction of the current street segment. */
+  private orientBus() {
+    const a = nodePoint(this.level, this.sim.bus.from);
+    const b = nodePoint(this.level, this.sim.bus.to);
+    const dx = Math.sign(b.x - a.x);
+    const dy = Math.sign(b.y - a.y);
+    // +col goes down-right on screen, +row down-left, -row up-right, -col up-left.
+    const [key, flip] = dx > 0 ? ['bondi_se', false] : dy > 0 ? ['bondi_se', true] : dy < 0 ? ['bondi_ne', false] : ['bondi_ne', true];
+    const spr = this.busSprite!;
+    if (hasTexture(this, key as string) && spr.texture.key !== key) spr.setTexture(key as string);
+    spr.setFlipX(flip as boolean);
   }
 
   private renderForkArrows() {
@@ -299,7 +420,7 @@ export class GameScene extends Phaser.Scene {
           const base = this.toScreen(f);
           const head = this.toScreen(tip);
           const ang = Math.atan2(head.y - base.y, head.x - base.x);
-          const arrow = this.add.triangle(head.x, head.y, 0, -12, 24, 0, 0, 12, 0xffffff).setDepth(30).setRotation(ang);
+          const arrow = this.add.triangle(head.x, head.y, 0, -14, 28, 0, 0, 14, 0xffffff).setDepth(DEPTH.arrows).setRotation(ang).setStrokeStyle(2, 0x000000);
           arrow.setInteractive({ useHandCursor: true });
           arrow.on('pointerdown', () => chooseBranch(this.sim, fork, to));
           arrow.setData('to', to);
@@ -326,9 +447,10 @@ export class GameScene extends Phaser.Scene {
     const flags = [this.speed === 2 ? 'x2' : '', this.paused ? 'PAUSA' : '', s.bus.slowed ? 'frenado por el sindicalista' : '']
       .filter(Boolean)
       .join(' · ');
+    const inSight = s.defenders.filter((d) => d.revealed && d.alive).length;
     this.hud.setText(
       `${this.level.name}     $${s.coins}     ${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}     ` +
-        `derribados ${s.kills}/${s.defenders.length}${flags ? '     ' + flags : ''}`,
+        `derribados ${s.kills} · a la vista ${inSight}${flags ? '     ' + flags : ''}`,
     );
     const hp = this.hpBar;
     hp.clear();
@@ -351,47 +473,44 @@ export class GameScene extends Phaser.Scene {
     const w = this.scale.width;
     const h = this.scale.height;
     const s = this.sim;
+    const D = DEPTH.modal;
     const win = s.outcome === 'victory';
     const { progress, payout } = applyRunResult(getProgress(this), this.levelIndex, s.outcome, s.earned);
     setProgress(this, progress);
-    this.add.rectangle(0, 0, w, h, 0x000000, 0.7).setOrigin(0).setScrollFactor(0).setDepth(200);
-    this.add
-      .text(w / 2, h / 2 - 90, win ? '¡Llegaste! Con vos a todas partes.' : 'Te bajaron del bondi.', {
-        fontFamily: FONT,
-        fontSize: '40px',
-        color: win ? COLORS.good : COLORS.bad,
-        fontStyle: 'bold',
-      })
-      .setOrigin(0.5)
-      .setScrollFactor(0)
-      .setDepth(201);
-    this.add
-      .text(w / 2, h / 2 - 30, `Vida ${Math.round(s.bus.hp)}/${s.bus.maxHp} · derribados ${s.kills}/${s.defenders.length} · $${s.coins} · ${Math.round(s.timeMs / 1000)} s`, {
-        fontFamily: FONT,
-        fontSize: '18px',
-        color: COLORS.text,
-      })
-      .setOrigin(0.5)
-      .setScrollFactor(0)
-      .setDepth(201);
+    this.add.rectangle(0, 0, w, h, 0x000000, 0.7).setOrigin(0).setScrollFactor(0).setDepth(D);
+    const text = (y: number, str: string, size: number, color: string, bold = false) =>
+      this.add
+        .text(w / 2, y, str, { fontFamily: FONT, fontSize: `${size}px`, color, fontStyle: bold ? 'bold' : 'normal' })
+        .setOrigin(0.5)
+        .setScrollFactor(0)
+        .setDepth(D + 1);
+    text(h / 2 - 90, win ? '¡Llegaste! Con vos a todas partes.' : 'Te bajaron del bondi.', 40, win ? COLORS.good : COLORS.bad, true);
+    text(h / 2 - 30, `Vida ${Math.round(s.bus.hp)}/${s.bus.maxHp} · derribados ${s.kills} · ${Math.round(s.timeMs / 1000)} s`, 18, COLORS.text);
     const cur = progression.currency;
-    const paid =
+    text(
+      h / 2 + 4,
       `Cobraste ${money(cur.symbol, payout.dollars)}` +
-      (payout.firstClear ? ` (incluye ${money(cur.symbol, progression.payout.firstClearBonus[this.levelIndex])} por la primera victoria)` : '') +
-      (win ? '' : ' · perdiendo se cobra la mitad') +
-      `  ·  Total: ${money(cur.symbol, progress.dollars)}`;
-    this.add.text(w / 2, h / 2 + 4, paid, { fontFamily: FONT, fontSize: '18px', color: COLORS.gold }).setOrigin(0.5).setScrollFactor(0).setDepth(201);
+        (payout.firstClear ? ` (incluye ${money(cur.symbol, progression.payout.firstClearBonus[this.levelIndex])} por la primera victoria)` : '') +
+        (win ? '' : ' · perdiendo se cobra la mitad') +
+        `  ·  Total: ${money(cur.symbol, progress.dollars)}`,
+      18,
+      COLORS.gold,
+    );
     const options: Array<[string, () => void]> = [['Reintentar (R)', () => this.scene.restart({ levelIndex: this.levelIndex, deck: s.deck })]];
     if (this.levelIndex + 1 < levels.length && isLevelUnlocked(progress, this.levelIndex + 1)) {
-      options.push(['Siguiente nivel (N)', () => this.scene.start('game', { levelIndex: this.levelIndex + 1, deck: s.deck })]);
+      options.push([
+        'Siguiente nivel (N)',
+        () => {
+          this.registry.set('mapSelected', this.levelIndex + 1);
+          this.scene.start('game', { levelIndex: this.levelIndex + 1, deck: s.deck });
+        },
+      ]);
     }
-    options.push(['Taller (T)', () => this.scene.start('shop')]);
-    options.push(['Menú (Esc)', () => this.scene.start('menu')]);
-    this.input.keyboard?.on('keydown-T', () => this.scene.start('shop'));
-    options.forEach(([text, cb], i) => {
-      const x = w / 2 + (i - (options.length - 1) / 2) * 240;
-      const btn = this.add.rectangle(x, h / 2 + 70, 220, 50, 0x2b303b).setStrokeStyle(2, 0xffffff).setScrollFactor(0).setDepth(201);
-      this.add.text(x, h / 2 + 70, text, { fontFamily: FONT, fontSize: '16px', color: COLORS.text }).setOrigin(0.5).setScrollFactor(0).setDepth(202);
+    options.push(['Mapa del barrio (Esc)', () => this.scene.start('map')]);
+    options.forEach(([label, cb], i) => {
+      const x = w / 2 + (i - (options.length - 1) / 2) * 260;
+      const btn = this.add.rectangle(x, h / 2 + 70, 240, 50, 0x2b303b).setStrokeStyle(2, 0xffffff).setScrollFactor(0).setDepth(D + 1);
+      this.add.text(x, h / 2 + 70, label, { fontFamily: FONT, fontSize: '16px', color: COLORS.text }).setOrigin(0.5).setScrollFactor(0).setDepth(D + 2);
       btn.setInteractive({ useHandCursor: true }).on('pointerdown', cb);
     });
   }

@@ -16,8 +16,9 @@ números se prueban con cuadrados de colores.
 |---|---|---|
 | 0. Decisiones y setup | hecha (2026-10-19) | 100 % |
 | 1. Prototipo gris (core loop) | hecha (2026-10-19), Max la jugó | 100 % |
-| 2. Progresión y mejoras | código hecho (2026-10-19), falta playtest | 90 % |
-| 3. Arte y sonido | pendiente | 0 % |
+| 2. Progresión y mejoras | hecha (2026-10-19) | 100 % |
+| 2b. Defensores vivos y menú nuevo | hecha (2026-10-19) | 100 % |
+| 3. Arte y sonido | en curso: prompts listos, falta generar el arte | 30 % |
 | 4. Backend y deploy | pendiente | 0 % |
 | 5. Pulido y playtest | pendiente | 0 % |
 
@@ -82,19 +83,36 @@ Objetivo: que haya un motivo para volver a jugar. Entre partidas, el jugador cob
   que elige bien las ramas tendría que tardar menos. Lo cuidan los tests de `autoplay.test.ts`.
 - ⏳ Playtest: ¿la campaña se siente corta, larga o justa?
 
+## Fase 2b — Defensores vivos y menú nuevo (pedido de Max, 2026-10-19)
+
+- ✅ Los defensores no se ven de antemano: aparecen cuando el bondi se acerca (`revealTiles`).
+- ✅ Se mueven dentro de un radio de influencia alrededor de su lugar (`leashTiles`): persiguen
+  al bondi cuando pasa cerca y deambulan cuando no.
+- ✅ Menú principal con 3 opciones: Jugar, Opciones y Logros.
+- ✅ Jugar → armado del mazo → mapa del barrio con los niveles y el bondi en el nivel elegido.
+- ✅ El Taller del bondi se abre desde el mapa, no desde el menú.
+- ✅ Opciones: volumen y música prendida o apagada, guardados en el navegador.
+- ✅ Música: cumbia sintetizada en el navegador (Web Audio), sin archivos.
+- ✅ Rebalanceo con los defensores que persiguen: el bot pasa los niveles en las partidas 1, ~2 y ~10.
+- ⏳ Logros: el contenido está por definir (D21).
+
 ## Fase 3 — Arte y sonido
 
-Max no hace 3D. El camino propuesto es **2D con look 2.5D**, igual que el Clash of Clans
-original, que usa sprites pre-renderizados:
+Max no hace 3D. El camino es **2D con look 2.5D**, igual que el Clash of Clans original, con
+sprites generados por ChatGPT.
 
-1. Generar el concept art con IA de imágenes, a partir de `referencias/`.
-2. Generar los sprites de cada personaje en 4–8 direcciones y sus frames de animación.
-3. Limpiar y empaquetar en un spritesheet (TexturePacker o free-tex-packer).
-4. Tiles isométricos para la calle, las veredas y las fachadas de Caminito.
-5. Sonido: bombo, cantitos, bocina del ómnibus, efectos de impacto (librerías libres o IA).
-
-Alternativa si la IA no da sprites consistentes: comprar un pack isométrico base y
-personalizarlo, o contratar un ilustrador por piezas (ver D7).
+- ✅ Contrato de assets: `frontend/src/assetSpecs.ts` lista cada imagen con nombre, tamaño,
+  transparencia y tamaño en pantalla. `npm run assets` revisa los archivos contra esa lista.
+- ✅ El juego usa cada PNG si existe y, si no, dibuja la forma provisoria. Se puede sumar arte
+  de a un archivo.
+- ✅ Los prompts para ChatGPT, en orden y con el post-proceso incluido:
+  [`docs/arte/PROMPTS_GPT.md`](arte/PROMPTS_GPT.md).
+- ✅ Placeholders mejorados mientras tanto: casas de Caminito, faroles, estadio, baldosas y
+  mapa del barrio dibujados por código.
+- ⏳ Max genera el arte con ChatGPT y lo copia en `frontend/src/assets/`.
+- ⏳ Ajuste fino con el arte real: escalas en pantalla (`display` en `assetSpecs.ts`) y los
+  puntos del mapa (`map` en `levels.json`).
+- ⏳ Música real (Suno o Udio) y efectos de sonido: bombo, bocina, impactos.
 
 ## Fase 4 — Backend y deploy
 

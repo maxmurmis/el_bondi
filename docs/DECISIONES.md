@@ -24,6 +24,17 @@ La puse yo, en línea con el tono de D8. Cambiarla es tocar una línea de `progr
 - **A. Dólares blue (implementado).**
 - B. Otro nombre: «aguante», «fichas», «mangos».
 
+### D21. ¿Qué logros tiene el juego?
+
+La pantalla existe y dice «Próximamente». Ideas para elegir:
+
+- Por hazaña: ganar un nivel sin usar acciones, ganar con más del 90 % de vida, derribar a
+  todos los defensores de un nivel.
+- Por colección: desbloquear todas las acciones, llevar el bondi al máximo.
+- Por humor: «Con vos a todas partes» (ganar los 3 niveles), «Coima récord» (coimear 50 veces).
+
+¿Dan premio (dólares blue) o son solo medallas?
+
 ## No bloquean todavía
 
 ### D12. ¿Qué viene después del MVP?

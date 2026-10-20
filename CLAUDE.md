@@ -25,6 +25,8 @@ temas, explicar el porqué de cada propuesta y ofrecer el camino más simple.
   tests de `autoplay.test.ts` cuidan la curva de dificultad: se cambian a propósito, nunca para
   apagar un rojo.
 - Con cada cambio de lógica de juego, sumar tests (Vitest).
+- Una imagen nueva se agrega primero en `frontend/src/assetSpecs.ts` y en
+  `docs/arte/PROMPTS_GPT.md`, y el código siempre tiene una forma provisoria si el PNG falta.
 - Antes de commitear: `npm run lint`, `npm test` y `npm run build` en `frontend/`.
 - Cambios chicos y revisables. Sin refactors "de paso".
 - Si una decisión cambia, actualizar `docs/DECISIONES_TECNICAS.md` y `docs/PROJECT_CONTEXT.md`

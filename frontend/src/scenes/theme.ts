@@ -24,3 +24,9 @@ export const COLORS = {
 };
 
 export const FONT = 'system-ui, -apple-system, Segoe UI, sans-serif';
+
+/** Caminito sheet-metal colors, for placeholder houses and the map. */
+export const CAMINITO = [0xe53935, 0xfdd835, 0x1e88e5, 0x43a047, 0xfb8c00, 0x8e24aa, 0x00acc1];
+
+/** Depth bands. World objects sort by their screen y inside the WORLD band. */
+export const DEPTH = { ground: 0, world: 1000, overlay: 50000, arrows: 55000, floating: 60000, hud: 100000, modal: 200000 };

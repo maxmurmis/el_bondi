@@ -18,6 +18,8 @@ export interface LevelDef {
   start: string;
   exit: string;
   defenders: Array<{ type: DefenderId; col: number; row: number }>;
+  /** Position of the level on the neighborhood map, in screen pixels (1280×720). */
+  map: { x: number; y: number };
 }
 
 export const levels = raw as unknown as LevelDef[];

@@ -56,6 +56,37 @@ Catálogo inicial de acciones (lista de Max; nombres y efectos se ajustan en pla
 | Cortar la luz del barrio | Área | Todos los defensores pierden precisión o cadencia |
 | Jugador famoso haciendo jueguitos | Distracción | Los defensores cercanos dejan de atacar un rato |
 
+## Defensores vivos (Fase 2b)
+
+- Un defensor arranca **oculto**: no ataca, no se puede apuntar y no se dibuja. Aparece cuando
+  el bondi llega a `revealTiles` de su lugar. El jugador los va descubriendo.
+- Ya visible, se mueve dentro de un círculo de radio `leashTiles` alrededor de su lugar:
+  persigue al bondi cuando pasa cerca y deambula al azar cuando no. Aturdido, no se mueve.
+- Los tres valores están por tipo en `balance.json`: `speedTilesPerSec`, `leashTiles` y
+  `revealTiles`.
+
+## Pantallas y flujo
+
+```
+menú ─┬─ Jugar ─────▶ mazo ─▶ mapa del barrio ─┬─▶ partida ─▶ fin ─▶ mapa
+      │                                         └─▶ taller ─▶ mapa
+      ├─ Opciones ──▶ volumen · música on/off
+      └─ Logros ────▶ (por definir, D21)
+```
+
+- Opciones se guarda aparte de la cuenta, en la clave `el_bondi_settings` del navegador.
+- Música: cumbia sintetizada con Web Audio (`frontend/src/audio/cumbia.ts`), a 96 BPM, en loop.
+  Los navegadores solo dejan sonar audio después de un click o una tecla: arranca ahí.
+
+## Arte (Fase 3)
+
+- `frontend/src/assetSpecs.ts` es el contrato: nombre, tamaño, transparencia y tamaño en
+  pantalla de cada imagen. Los archivos van en `frontend/src/assets/`.
+- Si un archivo falta, el juego dibuja la forma provisoria. Si existe, lo usa. No hace falta
+  tocar código para sumar arte.
+- El bondi tiene dos sprites (hacia abajo-derecha y hacia arriba-derecha) y el juego los espeja
+  para las otras dos direcciones. Los defensores tienen uno y se espejan para mirar al bondi.
+
 ## Progresión (Fase 2)
 
 Los números viven en `frontend/src/data/progression.json`.
@@ -76,6 +107,7 @@ Los números viven en `frontend/src/data/progression.json`.
 - `frontend/src/game/`: lógica pura en TypeScript, sin Phaser. Determinista con semilla.
   Se testea con Vitest y se balancea con un bot (`npm run balance`).
 - `frontend/src/scenes/`: escenas de Phaser que leen el estado y lo dibujan.
+- `frontend/src/audio/`: música generada por código.
 - `frontend/src/data/`: `balance.json` (números), `levels.json` (mapas) y `progression.json`
   (economía y mejoras). Los tres se validan por test.
 - Las mejoras no tocan la simulación: `applyUpgrades(balance, progress)` devuelve un balance

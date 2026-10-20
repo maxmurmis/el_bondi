@@ -11,6 +11,12 @@ export interface DefenderStats {
   rangeTiles: number;
   cooldownMs: number;
   reward: number;
+  /** Movement speed while chasing; wandering goes at half. */
+  speedTilesPerSec: number;
+  /** Max distance from home. 0 means it never moves. */
+  leashTiles: number;
+  /** The defender appears when the bus gets this close to its home. */
+  revealTiles: number;
   slowFactor?: number;
   buffMultiplier?: number;
 }

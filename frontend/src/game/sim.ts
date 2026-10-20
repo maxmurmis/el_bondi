@@ -6,16 +6,26 @@ import { createRng } from './rng';
  * Pure game simulation. No Phaser here: the scene reads the state and renders it.
  *
  *   step(dt) ──▶ 1. move the bus along the route graph (forks: player choice or random)
- *               2. defenders tick: stun timers, slow (sindicalista), buff (musicalizador), shoot
- *               3. bus basic attack on the nearest defender in range
- *               4. action cooldowns tick
- *               5. outcome: exit reached ⇒ victory · hp ≤ 0 ⇒ defeat
+ *               2. reveal: hidden defenders appear when the bus gets within their revealTiles
+ *               3. defenders move inside their leash around home: chase the bus or wander
+ *               4. defenders tick: stun timers, slow (sindicalista), buff (musicalizador), shoot
+ *               5. bus basic attack on the nearest present defender in range
+ *               6. action cooldowns tick
+ *               7. outcome: exit reached ⇒ victory · hp ≤ 0 ⇒ defeat
+ *
+ * A defender is "present" once revealed and while alive. Hidden defenders do nothing and
+ * cannot be targeted: the player discovers them as the bus advances.
  */
 
 export interface DefenderState {
   id: number;
   type: DefenderId;
   pos: Point;
+  /** Center of the leash: the defender never strays farther than leashTiles from here. */
+  home: Point;
+  wanderTarget: Point | null;
+  revealed: boolean;
+  revealedAtMs: number;
   hp: number;
   maxHp: number;
   damage: number;
@@ -38,6 +48,7 @@ export interface BusState {
 export type SimEvent =
   | { kind: 'busShot'; target: number }
   | { kind: 'defenderShot'; source: number; damage: number }
+  | { kind: 'defenderRevealed'; target: number }
   | { kind: 'defenderKilled'; target: number; reward: number }
   | { kind: 'actionUsed'; action: string; targets: number[] }
   | { kind: 'forkTaken'; node: string; to: string; random: boolean };
@@ -79,6 +90,10 @@ export function createSim(level: LevelDef, opts: SimOptions = {}): SimState {
       id: i,
       type: d.type,
       pos: { x: d.col, y: d.row },
+      home: { x: d.col, y: d.row },
+      wanderTarget: null,
+      revealed: false,
+      revealedAtMs: 0,
       hp,
       maxHp: hp,
       damage: stats.damage * level.difficulty.damageMultiplier,
@@ -114,7 +129,62 @@ export function createSim(level: LevelDef, opts: SimOptions = {}): SimState {
   };
 }
 
-const isActive = (d: DefenderState) => d.alive && d.stunnedLeft <= 0;
+export const isPresent = (d: DefenderState) => d.alive && d.revealed;
+const isActive = (d: DefenderState) => isPresent(d) && d.stunnedLeft <= 0;
+
+function revealDefenders(s: SimState) {
+  for (const d of s.defenders) {
+    if (d.revealed || !d.alive) continue;
+    if (distance(d.home, s.bus.pos) <= s.balance.defenders[d.type].revealTiles) {
+      d.revealed = true;
+      d.revealedAtMs = s.timeMs;
+      s.events.push({ kind: 'defenderRevealed', target: d.id });
+    }
+  }
+}
+
+/** Return p pulled back inside the circle (center, radius) and inside the level grid. */
+function clampToLeash(p: Point, center: Point, radius: number, level: LevelDef): Point {
+  let { x, y } = p;
+  const dist = distance(p, center);
+  if (dist > radius) {
+    x = center.x + ((x - center.x) / dist) * radius;
+    y = center.y + ((y - center.y) / dist) * radius;
+  }
+  return { x: Math.max(0, Math.min(level.cols - 1, x)), y: Math.max(0, Math.min(level.rows - 1, y)) };
+}
+
+function moveToward(d: DefenderState, target: Point, maxStep: number): boolean {
+  const dist = distance(d.pos, target);
+  if (dist <= maxStep) {
+    d.pos = { ...target };
+    return true;
+  }
+  d.pos = { x: d.pos.x + ((target.x - d.pos.x) / dist) * maxStep, y: d.pos.y + ((target.y - d.pos.y) / dist) * maxStep };
+  return false;
+}
+
+/** Chase the bus while it is close to home, otherwise wander inside the leash. */
+function moveDefenders(s: SimState, dtMs: number) {
+  for (const d of s.defenders) {
+    if (!isActive(d)) continue;
+    const stats = s.balance.defenders[d.type];
+    const stepLen = (stats.speedTilesPerSec * dtMs) / 1000;
+    const busDist = distance(s.bus.pos, d.home);
+    if (busDist <= stats.leashTiles + stats.rangeTiles) {
+      d.wanderTarget = null;
+      if (distance(d.pos, s.bus.pos) <= stats.rangeTiles * 0.7) continue;
+      moveToward(d, clampToLeash(s.bus.pos, d.home, stats.leashTiles, s.level), stepLen);
+    } else {
+      if (!d.wanderTarget) {
+        const ang = s.rng() * Math.PI * 2;
+        const r = Math.sqrt(s.rng()) * stats.leashTiles;
+        d.wanderTarget = clampToLeash({ x: d.home.x + Math.cos(ang) * r, y: d.home.y + Math.sin(ang) * r }, d.home, stats.leashTiles, s.level);
+      }
+      if (moveToward(d, d.wanderTarget, stepLen * 0.5)) d.wanderTarget = null;
+    }
+  }
+}
 
 /** Return the next fork the bus will reach (a node with more than one exit), or null. */
 export function nextFork(s: SimState): string | null {
@@ -195,7 +265,7 @@ function moveBus(s: SimState, dtMs: number) {
 function defendersAct(s: SimState, dtMs: number) {
   const musicos = s.defenders.filter((d) => isActive(d) && s.balance.defenders[d.type].buffMultiplier !== undefined);
   for (const d of s.defenders) {
-    if (!d.alive) continue;
+    if (!isPresent(d)) continue;
     d.stunnedLeft = Math.max(0, d.stunnedLeft - dtMs);
     d.cooldownLeft = Math.max(0, d.cooldownLeft - dtMs);
     if (!isActive(d) || d.damage <= 0) continue;
@@ -220,7 +290,7 @@ function busAttack(s: SimState, dtMs: number) {
   let target: DefenderState | null = null;
   let best = Infinity;
   for (const d of s.defenders) {
-    if (!d.alive) continue;
+    if (!isPresent(d)) continue;
     const dist = distance(d.pos, bus.pos);
     if (dist <= atk.rangeTiles && dist < best) {
       best = dist;
@@ -243,6 +313,8 @@ export function step(s: SimState, dtMs: number) {
     s.timeMs += dt;
     moveBus(s, dt);
     if (s.outcome !== 'playing') break;
+    revealDefenders(s);
+    moveDefenders(s, dt);
     defendersAct(s, dt);
     busAttack(s, dt);
     for (const a of s.deck) s.actionCooldownLeft[a] = Math.max(0, s.actionCooldownLeft[a] - dt);
@@ -257,7 +329,7 @@ export function step(s: SimState, dtMs: number) {
 export function actionTargets(s: SimState, actionId: string): Array<{ defender: DefenderState; effect: number }> {
   const action = s.balance.actions[actionId];
   const inRange = s.defenders
-    .filter((d) => d.alive && distance(d.pos, s.bus.pos) <= action.radiusTiles)
+    .filter((d) => isPresent(d) && distance(d.pos, s.bus.pos) <= action.radiusTiles)
     .map((d) => ({ defender: d, effect: action.power * s.balance.coefficients[actionId][d.type] }));
   if (action.kind === 'area_damage' || action.kind === 'area_stun') return inRange;
   if (inRange.length === 0) return [];

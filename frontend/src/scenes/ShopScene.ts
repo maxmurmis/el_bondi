@@ -24,14 +24,14 @@ const RESULT_TEXT: Record<PurchaseResult, string> = {
   unknown: 'Eso no existe',
 };
 
-/** Spend dollars between runs: bus upgrades, action levels and action unlocks. */
+/** Spend dollars between runs: bus upgrades, action levels and action unlocks. Opened from the map. */
 export class ShopScene extends Phaser.Scene {
   constructor() {
     super('shop');
   }
 
   create() {
-    this.input.keyboard?.on('keydown-ESC', () => this.scene.start('menu'));
+    this.input.keyboard?.on('keydown-ESC', () => this.scene.start('map'));
     this.draw();
   }
 
@@ -67,7 +67,7 @@ export class ShopScene extends Phaser.Scene {
       }
     });
 
-    button(this, 80, 672, 200, 36, '← Volver (Esc)', () => this.scene.start('menu'));
+    button(this, 80, 672, 220, 36, '← Volver al mapa (Esc)', () => this.scene.start('map'));
   }
 
   private row(

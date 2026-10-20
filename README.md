@@ -4,7 +4,8 @@ Juego web de **tower defense invertido** con ambientación futbolera argentina y
 Clash of Clans. El jugador no pone las torres: acompaña al ómnibus de River Plate, que avanza
 solo por las calles de La Boca mientras las defensas de Boca Juniors lo atacan.
 
-El ómnibus tiene un ataque básico débil. Cada defensor derrotado da monedas, y el jugador las
+Los defensores no se ven de antemano: aparecen a medida que el bondi avanza y se mueven
+dentro de su zona. El ómnibus tiene un ataque básico débil. Cada defensor derrotado da monedas, y el jugador las
 gasta en un mazo de 4 acciones: bajar hinchas del bondi, llamar refuerzos, coimear al comisario,
 cortar la luz del barrio y más. Cada acción rinde distinto contra cada tipo de defensor. En las
 bifurcaciones, el jugador elige la rama; si no elige, el bondi elige al azar.
@@ -13,7 +14,9 @@ El nivel se gana cuando el bondi llega al final de la calle con vida. Cada parti
 dólares blue, que se gastan en el Taller del bondi: más vida, blindaje, mejor ataque, acciones
 más fuertes y acciones nuevas. Los 3 niveles se abren en orden.
 
-**Estado:** Fase 2 (progresión y mejoras, con formas grises). Ver [`docs/plan.md`](docs/plan.md).
+**Estado:** Fase 3 (arte). El juego está completo con formas provisorias; los prompts para
+generar el arte con ChatGPT están en [`docs/arte/PROMPTS_GPT.md`](docs/arte/PROMPTS_GPT.md).
+Plan y estado: [`docs/plan.md`](docs/plan.md).
 
 ## Estructura del repo
 
@@ -25,7 +28,9 @@ el_bondi/
 │   ├── PROJECT_CONTEXT.md       ← qué es el juego, alcance del MVP, stack
 │   ├── plan.md                  ← plan por fases, con estado y progreso
 │   ├── DECISIONES.md            ← preguntas abiertas (se borran al responderse)
-│   └── DECISIONES_TECNICAS.md   ← decisiones tomadas y reglas del juego
+│   ├── DECISIONES_TECNICAS.md   ← decisiones tomadas, reglas del juego y flujo de pantallas
+│   └── arte/
+│       └── PROMPTS_GPT.md       ← prompts para generar todo el arte con ChatGPT
 ├── referencias/                 ← imágenes de referencia (no se usan en el juego)
 │   ├── sprites/                 ← ómnibus, barras, sindicalista
 │   └── nivel/                   ← Caminito y la Bombonera, para el level design
@@ -33,9 +38,15 @@ el_bondi/
     ├── index.html
     ├── package.json
     ├── scripts/
-    │   └── balance-report.ts    ← `npm run balance`: el bot juega cada ruta de cada nivel
+    │   ├── balance-report.ts    ← `npm run balance`: el bot juega cada ruta de cada nivel
+    │   └── check-assets.ts      ← `npm run assets`: qué imágenes faltan o están mal
     └── src/
-        ├── main.ts              ← arranque de Phaser y atajos de URL (?nivel=N, ?demo)
+        ├── main.ts              ← arranque de Phaser y lista de escenas
+        ├── assetSpecs.ts        ← contrato del arte: cada imagen con nombre, tamaño y uso
+        ├── assets.ts            ← carga las imágenes que existan
+        ├── assets/              ← acá van los PNG del arte (ver docs/arte/PROMPTS_GPT.md)
+        ├── audio/
+        │   └── cumbia.ts        ← la música: cumbia sintetizada con Web Audio
         ├── data/                ← datos del juego, sin código
         │   ├── balance.json     ← stats de bondi, defensores y acciones; coeficientes
         │   ├── levels.json      ← mapas: nodos, tramos, bifurcaciones y defensores
@@ -47,16 +58,24 @@ el_bondi/
         │   ├── progression.ts   ← cuenta del jugador: guardado, compras, mejoras, pagos
         │   ├── profiles.ts      ← cuentas de referencia para balancear (nuevo, medio, máximo)
         │   ├── autoplay.ts      ← bots para balancear y simulación de campaña completa
+        │   ├── settings.ts      ← opciones del jugador: volumen y música
+        │   ├── decor.ts         ← casas y faroles alrededor de la calle
         │   ├── iso.ts           ← proyección isométrica
         │   ├── rng.ts           ← azar con semilla
         │   └── *.test.ts        ← tests de Vitest
         └── scenes/              ← dibujo e input con Phaser
-            ├── MenuScene.ts     ← monedero, armado del mazo y selección de nivel
+            ├── PreloadScene.ts  ← carga el arte, aplica opciones y atajos de URL
+            ├── MainMenuScene.ts ← menú: Jugar · Opciones · Logros
+            ├── DeckScene.ts     ← armado del mazo
+            ├── MapScene.ts      ← mapa del barrio: elegir nivel, ir al taller
             ├── ShopScene.ts     ← Taller del bondi: mejoras y desbloqueos
-            ├── GameScene.ts     ← la partida: mapa, HUD, mazo, flechas, cobro al final
-            ├── store.ts         ← la cuenta en memoria y en localStorage
+            ├── GameScene.ts     ← la partida: calle, defensores, HUD, mazo, cobro al final
+            ├── OptionsScene.ts  ← volumen y música
+            ├── AchievementsScene.ts ← logros (por definir)
+            ├── store.ts         ← cuenta y opciones, en memoria y en localStorage
+            ├── draw.ts          ← sprite si existe, forma provisoria si no
             ├── ui.ts            ← botones y formato de plata
-            └── theme.ts         ← colores y formas provisorias (los sprites llegan en la Fase 3)
+            └── theme.ts         ← colores, profundidades y formas provisorias
 ```
 
 En la Fase 4 se suma `backend/` (FastAPI en Cloud Run + Supabase Postgres).
@@ -73,12 +92,14 @@ npm run dev        # abre http://localhost:5173
 
 Atajos de URL para desarrollo:
 - `http://localhost:5173/?nivel=2` entra directo al nivel 2.
+- `http://localhost:5173/?escena=map` abre una pantalla (`menu`, `deck`, `map`, `shop`, `options`, `achievements`).
 - `http://localhost:5173/?nivel=3&demo` hace jugar al bot.
 - `http://localhost:5173/?reset` borra la cuenta guardada.
 - `http://localhost:5173/?plata=2000` suma US$ 2.000 (cada vez que se recarga la página con ese parámetro).
 
 Controles en la partida: `1`–`4` usan las acciones del mazo · click en una flecha elige la rama ·
-`D` modo debug (rangos) · `F` velocidad x2 · `P` pausa · `R` reiniciar · `Esc` menú.
+`D` modo debug (rangos) · `F` velocidad x2 · `P` pausa · `R` reiniciar · `Esc` mapa.
+En el mapa: flechas o click para elegir nivel · `Enter` arranca · `T` taller · `M` mazo.
 
 ## Comandos
 
@@ -88,6 +109,7 @@ Controles en la partida: `1`–`4` usan las acciones del mazo · click en una fl
 | `npm test` | Tests de Vitest (lógica, niveles y curva de dificultad) |
 | `npm run lint` | ESLint |
 | `npm run build` | Chequeo de tipos + build de producción en `dist/` |
+| `npm run assets` | Revisa las imágenes de `src/assets/` contra el contrato: faltantes, tamaños, transparencia |
 | `npm run balance` | Reporte de balance: el bot en cada ruta de cada nivel, con cuentas nueva, media y al máximo, y la campaña simulada |
 
 ## Stack

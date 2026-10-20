@@ -45,6 +45,7 @@ describe('validateLevel', () => {
     start: 's',
     exit: 'e',
     defenders: [{ type: 'barra', col: 2, row: 2 }],
+    map: { x: 0, y: 0 },
   };
 
   it('acepta un nivel mínimo', () => {
