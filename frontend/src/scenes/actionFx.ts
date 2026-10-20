@@ -1,9 +1,11 @@
 import Phaser from 'phaser';
 import type { Point } from '../game/levels';
+import { hasTexture, sprite } from './draw';
 import { DEPTH } from './theme';
 
 /*
- * One animation per action, drawn with shapes so it works before the art exists.
+ * One animation per action. Each piece uses its fx_* sprite (see assetSpecs.ts) and falls back
+ * to a shape when the PNG is missing. Every action also pops its deck icon over the bus.
  * The simulation applies the effect after `delayMs`: each animation "arrives" at that moment.
  * No text: the player reads what happened from the animation.
  */
@@ -20,8 +22,31 @@ export interface FxContext {
 const D = DEPTH.floating - 10;
 
 export function playActionFx(action: string, ctx: FxContext) {
+  badge(ctx.scene, `accion_${action}`, ctx.bus);
   const fx = FX[action];
   if (fx) fx(ctx);
+}
+
+type Obj = Phaser.GameObjects.Image | Phaser.GameObjects.Container;
+
+/** The sprite `key` anchored at its feet, or `fallback()` when the PNG is missing. */
+function art(scene: Phaser.Scene, key: string, x: number, y: number, fallback: () => Obj, depth = D): Obj {
+  return hasTexture(scene, key) ? sprite(scene, key, x, y).setDepth(depth) : fallback();
+}
+
+/** The action's deck icon jumps out of the bus and fades, so the player sees what fired. */
+function badge(scene: Phaser.Scene, key: string, bus: Point) {
+  if (!hasTexture(scene, key)) return;
+  const icon = scene.add.image(bus.x, bus.y - 70, key).setDisplaySize(64, 64).setDepth(DEPTH.floating);
+  const full = icon.scale;
+  icon.setScale(0);
+  scene.tweens.chain({
+    targets: icon,
+    tweens: [
+      { scale: full, duration: 220, ease: 'Back.easeOut' },
+      { y: bus.y - 120, alpha: 0, delay: 450, duration: 450, ease: 'Cubic.easeIn', onComplete: () => icon.destroy() },
+    ],
+  });
 }
 
 const FX: Record<string, (ctx: FxContext) => void> = {
@@ -34,7 +59,7 @@ const FX: Record<string, (ctx: FxContext) => void> = {
     const cam = scene.cameras.main;
     const start = { x: cam.worldView.x - 80, y: bus.y + 70 };
     const stop = { x: bus.x - 70, y: bus.y + 50 };
-    const van = camioneta(scene, start.x, start.y);
+    const van = art(scene, 'fx_camioneta', start.x, start.y + 10, () => camioneta(scene, start.x, start.y));
     const driveMs = delayMs * 0.55;
     scene.tweens.add({ targets: van, x: stop.x, y: stop.y, duration: driveMs, ease: 'Cubic.easeOut' });
     scene.time.delayedCall(driveMs, () => {
@@ -49,7 +74,7 @@ const FX: Record<string, (ctx: FxContext) => void> = {
 
   presidente_fifa: ({ scene, bus, targets, delayMs }) => {
     const to = targets[0] ?? { x: bus.x + 60, y: bus.y - 20 };
-    const gavel = martillo(scene, to.x + 30, to.y - 260);
+    const gavel = art(scene, 'fx_martillo', to.x + 30, to.y - 260, () => martillo(scene, to.x + 30, to.y - 260));
     gavel.setAngle(-40);
     scene.tweens.add({ targets: gavel, y: to.y - 40, angle: 10, duration: delayMs, ease: 'Quad.easeIn' });
     scene.time.delayedCall(delayMs, () => {
@@ -62,17 +87,22 @@ const FX: Record<string, (ctx: FxContext) => void> = {
 
   coimear_comisario: ({ scene, bus, targets, delayMs }) => {
     const to = targets[0] ?? { x: bus.x + 70, y: bus.y - 30 };
-    const sobre = scene.add.container(bus.x, bus.y - 30).setDepth(D);
-    sobre.add([scene.add.rectangle(0, 0, 22, 14, 0xfff3e0).setStrokeStyle(1, 0x795548), scene.add.rectangle(0, -9, 14, 5, 0x66bb6a)]);
+    const sobre = art(scene, 'fx_sobre', bus.x, bus.y - 30, () => {
+      const c = scene.add.container(bus.x, bus.y - 30).setDepth(D);
+      c.add([scene.add.rectangle(0, 0, 22, 14, 0xfff3e0).setStrokeStyle(1, 0x795548), scene.add.rectangle(0, -9, 14, 5, 0x66bb6a)]);
+      return c;
+    });
     arc(scene, sobre, bus.x, bus.y - 30, to.x, to.y - 40, delayMs, 90);
     scene.tweens.add({ targets: sobre, angle: 360, duration: delayMs });
     scene.time.delayedCall(delayMs, () => {
       sobre.destroy();
       for (let i = 0; i < 10; i++) billete(scene, to.x, to.y - 40);
-      const gorra = scene.add.container(to.x, to.y - 70).setDepth(D);
-      gorra.add([scene.add.rectangle(0, 0, 26, 10, 0x1a237e), scene.add.rectangle(4, 6, 30, 4, 0x0d1442), scene.add.circle(0, -1, 3, 0xffd54f)]);
-      scene.tweens.add({ targets: gorra, y: to.y - 50, duration: 250, ease: 'Bounce.easeOut' });
-      scene.tweens.add({ targets: gorra, alpha: 0, delay: 1800, duration: 500, onComplete: () => gorra.destroy() });
+      // The comisario pops up beside the defender, pockets the cash and walks off.
+      const comisario = art(scene, 'fx_comisario', to.x + 26, to.y + 4, () => gorra(scene, to.x, to.y - 70));
+      const y0 = comisario.y;
+      comisario.setAlpha(0).setY(y0 + 20);
+      scene.tweens.add({ targets: comisario, alpha: 1, y: y0, duration: 250, ease: 'Bounce.easeOut' });
+      scene.tweens.add({ targets: comisario, alpha: 0, x: comisario.x + 30, delay: 1800, duration: 500, onComplete: () => comisario.destroy() });
     });
   },
 
@@ -98,11 +128,13 @@ const FX: Record<string, (ctx: FxContext) => void> = {
   jueguitos: ({ scene, bus, targets, delayMs }) => {
     const x = bus.x + 50;
     const y = bus.y + 30;
-    const crack = figura(scene, x, y, 0x74acdf, 0xffffff);
+    const crack = art(scene, 'fx_crack', x, y, () => figura(scene, x, y, 0x74acdf, 0xffffff).setScale(1.2));
+    const full = crack.scale;
     crack.setScale(0);
-    scene.tweens.add({ targets: crack, scale: 1.2, duration: delayMs, ease: 'Back.easeOut' });
-    const pelota = scene.add.circle(x + 10, y - 40, 6, 0xffffff).setStrokeStyle(2, 0x000000).setDepth(D + 1);
-    scene.tweens.add({ targets: pelota, y: y - 75, duration: 220, yoyo: true, repeat: 8, ease: 'Sine.easeOut' });
+    scene.tweens.add({ targets: crack, scale: full, duration: delayMs, ease: 'Back.easeOut' });
+    const ballY = hasTexture(scene, 'fx_crack') ? y - 62 : y - 40;
+    const pelota = art(scene, 'fx_pelota', x + 10, ballY, () => scene.add.container(x + 10, ballY).setDepth(D + 1).add(scene.add.circle(0, 0, 6, 0xffffff).setStrokeStyle(2, 0x000000)), D + 1);
+    scene.tweens.add({ targets: pelota, y: ballY - 35, duration: 220, yoyo: true, repeat: 8, ease: 'Sine.easeOut' });
     scene.time.delayedCall(delayMs, () => {
       for (const t of targets) estrellas(scene, t.x, t.y - 55);
     });
@@ -128,11 +160,12 @@ function figura(scene: Phaser.Scene, x: number, y: number, shirt = 0xffffff, ban
 
 /** A fan jumps off at `from`, runs hopping to `to` in `ms`, fights in a dust cloud, then fades. */
 function runHincha(scene: Phaser.Scene, from: Point, to: Point, ms: number, startDelay: number) {
-  const h = figura(scene, from.x, from.y);
+  const h = art(scene, 'fx_hincha', from.x, from.y, () => figura(scene, from.x, from.y));
+  if (h instanceof Phaser.GameObjects.Image) h.setFlipX(to.x < from.x);
   h.setAlpha(0);
   scene.tweens.add({ targets: h, alpha: 1, delay: startDelay, duration: 80 });
   scene.tweens.add({ targets: h, x: to.x - 10, y: to.y, delay: startDelay, duration: Math.max(100, ms - startDelay), ease: 'Linear' });
-  scene.tweens.add({ targets: h, scaleY: 0.8, delay: startDelay, duration: 90, yoyo: true, repeat: Math.max(1, Math.floor(ms / 180)) });
+  scene.tweens.add({ targets: h, scaleY: h.scaleY * 0.8, delay: startDelay, duration: 90, yoyo: true, repeat: Math.max(1, Math.floor(ms / 180)) });
   scene.time.delayedCall(ms, () => {
     dust(scene, to.x, to.y - 10, 7, 0xd7ccc8);
     scene.tweens.add({ targets: h, x: h.x - 4, duration: 50, yoyo: true, repeat: 5 });
@@ -189,7 +222,9 @@ function papel(scene: Phaser.Scene, x: number, y: number) {
 }
 
 function billete(scene: Phaser.Scene, x: number, y: number) {
-  const b = scene.add.rectangle(x, y, 14, 7, 0x81c784).setStrokeStyle(1, 0x2e7d32).setDepth(D + 1);
+  const b = hasTexture(scene, 'pesos')
+    ? scene.add.image(x, y, 'pesos').setDisplaySize(20, 20).setDepth(D + 1)
+    : scene.add.rectangle(x, y, 14, 7, 0x81c784).setStrokeStyle(1, 0x2e7d32).setDepth(D + 1);
   scene.tweens.add({
     targets: b,
     x: x + Phaser.Math.Between(-45, 45),
@@ -201,8 +236,14 @@ function billete(scene: Phaser.Scene, x: number, y: number) {
   });
 }
 
+function gorra(scene: Phaser.Scene, x: number, y: number) {
+  const c = scene.add.container(x, y).setDepth(D);
+  c.add([scene.add.rectangle(0, 0, 26, 10, 0x1a237e), scene.add.rectangle(4, 6, 30, 4, 0x0d1442), scene.add.circle(0, -1, 3, 0xffd54f)]);
+  return c;
+}
+
 /** Move `obj` from (x1, y1) to (x2, y2) along a parabola that rises `height` px. */
-function arc(scene: Phaser.Scene, obj: Phaser.GameObjects.Container, x1: number, y1: number, x2: number, y2: number, ms: number, height: number) {
+function arc(scene: Phaser.Scene, obj: Obj, x1: number, y1: number, x2: number, y2: number, ms: number, height: number) {
   const state = { t: 0 };
   scene.tweens.add({
     targets: state,

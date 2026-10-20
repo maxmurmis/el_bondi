@@ -7,7 +7,7 @@ import { COLORS, FONT } from './theme';
 import { muteButton } from './muteButton';
 import { button, money } from './ui';
 
-/** Step 2 of "Jugar": the neighborhood map. The bus sits on the selected level. The shop lives here. */
+/** Step 3 of "Jugar": the neighborhood map. The bus sits on the selected level. The shop lives here. */
 export class MapScene extends Phaser.Scene {
   private selected = 0;
   private bus!: Phaser.GameObjects.Container;

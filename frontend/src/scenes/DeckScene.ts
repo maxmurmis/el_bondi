@@ -6,7 +6,7 @@ import { getProgress, setProgress } from './store';
 import { COLORS, FONT } from './theme';
 import { button, money } from './ui';
 
-/** Step 1 of "Jugar": pick the 4 actions for the deck, then go to the neighborhood map. */
+/** Step 2 of "Jugar": pick the 4 actions for the deck, then go to the neighborhood map. */
 export class DeckScene extends Phaser.Scene {
   private draft: string[] = [];
   private deckObjects: Phaser.GameObjects.GameObject[] = [];
@@ -24,9 +24,9 @@ export class DeckScene extends Phaser.Scene {
     this.add.text(80, 102, `Elegí ${balance.deckSize} acciones. En la partida se usan con las teclas 1 a ${balance.deckSize}.`, { fontFamily: FONT, fontSize: '16px', color: COLORS.muted });
     this.add.text(w - 80, 56, money(progression.currency.symbol, p.pesos), { fontFamily: FONT, fontSize: '26px', color: COLORS.gold, fontStyle: 'bold' }).setOrigin(1, 0);
     this.drawDeck(p);
-    button(this, 80, 640, 200, 44, '← Menú (Esc)', () => this.scene.start('menu'));
+    button(this, 80, 640, 200, 44, '← Barrios (Esc)', () => this.scene.start('barrio'));
     button(this, w - 380, 630, 300, 56, 'Ir al mapa del barrio →', () => this.next(), { fill: 0xc62828, fontSize: 18 });
-    this.input.keyboard?.on('keydown-ESC', () => this.scene.start('menu'));
+    this.input.keyboard?.on('keydown-ESC', () => this.scene.start('barrio'));
     this.input.keyboard?.on('keydown-ENTER', () => this.next());
   }
 

@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import './style.css';
 import { AchievementsScene } from './scenes/AchievementsScene';
+import { BarrioScene } from './scenes/BarrioScene';
 import { DeckScene } from './scenes/DeckScene';
 import { GameScene } from './scenes/GameScene';
 import { MainMenuScene } from './scenes/MainMenuScene';
@@ -12,8 +13,8 @@ import { COLORS } from './scenes/theme';
 
 /*
  * Scene flow:
- *   preload ─▶ menu ─┬─ Jugar ───▶ deck ─▶ map ─┬─▶ game ─▶ (end) ─▶ map
- *                    │                          └─▶ shop ─▶ map
+ *   preload ─▶ menu ─┬─ Jugar ───▶ barrio ─▶ deck ─▶ map ─┬─▶ game ─▶ (end) ─▶ map
+ *                    │                                    └─▶ shop ─▶ map
  *                    ├─ Opciones ─▶ options
  *                    └─ Logros ───▶ achievements
  */
@@ -26,7 +27,7 @@ const game = new Phaser.Game({
   pixelArt: true,
   roundPixels: true,
   scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
-  scene: [PreloadScene, MainMenuScene, OptionsScene, AchievementsScene, DeckScene, MapScene, ShopScene, GameScene],
+  scene: [PreloadScene, MainMenuScene, BarrioScene, OptionsScene, AchievementsScene, DeckScene, MapScene, ShopScene, GameScene],
 });
 
 // Dev only: lets local tooling inspect the running game.

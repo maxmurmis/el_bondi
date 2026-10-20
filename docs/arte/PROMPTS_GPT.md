@@ -207,6 +207,91 @@ Use case: stylized-concept. ONE production videogame asset for El Bondi. Match a
 Use case: stylized-concept. ONE production videogame asset for El Bondi. Match attached APPROVED NEW PIXEL ART reference, not mobile cartoon art. 1990s urban 2D arcade hand-placed pixel aesthetic, restrained NES simplicity and early PlayStation texture economy. Sharp visibly square pixel clusters, angular silhouettes, limited palette 24-32 colors, 2-3 FLAT shades per material, navy outlines and sparse dithering. Adult humans with NORMAL head size about1/7 body, not cute chibi. Worn working-class Caminito corrugated architecture, restrained warm afternoon colors. No smooth gradients, antialiasing, blur, glossy 3D, soft airbrushed shading, voxel cubes, big heads, real crests, sponsors, watermarks. Fullscreen level selection MAP, landscape16:9. Same mature coarse pixel art as reference map. Bird's-eye isometric La Boca: closely packed modest colorful Caminito corrugated-metal homes with simple shutters, narrow corner facades and iron balconies, gray streets. Navy/gold horseshoe stadium upper-right with one tall straight stand. River along bottom full width, dark iron transporter bridge left. THREE EMPTY pale neighborhood plaza clearings of diameter120px in final1280x720 at x250,y520; x640,y390; x1010,y235, linked by pale streets. Last plaza in front of stadium. Keep buildings off these clearings, and top60px/bottom110px visually calm. Do not render pins, numbers, text or UI. Full opaque scene. Requested output 1280x720px. Compose as320x180 logical pixels enlarged with crisp block edges to1280x720.
 ```
 
+## Fase 3b — Animaciones de acciones y barrios (pendientes)
+
+Pedido de Max del 2026-10-20. Estas imágenes todavía no existen: el juego usa una forma provisoria
+hasta que el PNG esté en su carpeta. Generá cada una con la hoja de estilo como referencia y
+pasá el PNG con el nombre exacto. `fx/hincha.png` hoy es un recorte provisorio de un hincha
+del techo de `bondi_se.png`; el prompt 26 lo reemplaza por uno corriendo.
+
+## 26. fx/hincha.png
+
+```text
+Use case: stylized-concept. ONE production videogame asset for El Bondi. Match attached APPROVED NEW PIXEL ART reference, not mobile cartoon art. 1990s urban 2D arcade hand-placed pixel aesthetic, restrained NES simplicity and early PlayStation texture economy. Sharp visibly square pixel clusters, angular silhouettes, limited palette 24-32 colors, 2-3 FLAT shades per material, navy outlines and sparse dithering. Adult humans with NORMAL head size about1/7 body, not cute chibi. Worn working-class Caminito corrugated architecture, restrained warm afternoon colors. No smooth gradients, antialiasing, blur, glossy 3D, soft airbrushed shading, voxel cubes, big heads, real crests, sponsors, watermarks. ONE adult River supporter RUNNING to the right, mid-stride, one fist raised, red-white shirt with diagonal red sash, black shorts, sneakers. Same look as the fans standing on the approved bus roof. Isometric 3/4 facing lower right, feet at bottom, small flat shadow. Genuine transparent PNG alpha background, no white/black backdrop or fake checkerboard. Requested 128x160. Full figure, 4% margins, feet bottom-centered at 97% height. Design as a 32x40 logical pixel sprite enlarged nearest-neighbor.
+```
+
+## 27. fx/camioneta.png
+
+```text
+Use case: stylized-concept. ONE production videogame asset for El Bondi. Match attached APPROVED NEW PIXEL ART reference, not mobile cartoon art. 1990s urban 2D arcade hand-placed pixel aesthetic, restrained NES simplicity and early PlayStation texture economy. Sharp visibly square pixel clusters, angular silhouettes, limited palette 24-32 colors, 2-3 FLAT shades per material, navy outlines and sparse dithering. Adult humans with NORMAL head size about1/7 body, not cute chibi. Worn working-class Caminito corrugated architecture, restrained warm afternoon colors. No smooth gradients, antialiasing, blur, glossy 3D, soft airbrushed shading, voxel cubes, big heads, real crests, sponsors, watermarks. ONE old red Argentine pickup truck (generic 1980s shape, no brand) driving to the RIGHT, isometric 3/4 view with the nose DOWN-RIGHT like the approved bus, white diagonal stripe on the door. FOUR adult red-white supporters standing in the cargo bed, arms up, two small red-white flags, a short dust puff behind the rear wheel. No round badge, no background disc, no frame. Genuine transparent PNG alpha background, no white/black backdrop or fake checkerboard. Requested 512x384. Whole truck inside 4% margins, wheels bottom-centered at 97% height. Logical 128x96 enlarged nearest-neighbor.
+```
+
+## 28. fx/martillo.png
+
+```text
+Use case: stylized-concept. ONE production videogame asset for El Bondi. Match attached APPROVED NEW PIXEL ART reference, not mobile cartoon art. 1990s urban 2D arcade hand-placed pixel aesthetic, restrained NES simplicity and early PlayStation texture economy. Sharp visibly square pixel clusters, angular silhouettes, limited palette 24-32 colors, 2-3 FLAT shades per material, navy outlines and sparse dithering. Adult humans with NORMAL head size about1/7 body, not cute chibi. Worn working-class Caminito corrugated architecture, restrained warm afternoon colors. No smooth gradients, antialiasing, blur, glossy 3D, soft airbrushed shading, voxel cubes, big heads, real crests, sponsors, watermarks. ONE big golden judge gavel, the gavel of a football federation president, wooden handle with gold bands, head pointing up-left, tilted 30 degrees. No logos, no text. Genuine transparent PNG alpha background, no white/black backdrop or fake checkerboard. Requested 256x256, 4% margins, handle end bottom-centered. Logical 64x64 enlarged nearest-neighbor.
+```
+
+## 29. fx/sobre.png
+
+```text
+Use case: stylized-concept. ONE production videogame asset for El Bondi. Match attached APPROVED NEW PIXEL ART reference, not mobile cartoon art. 1990s urban 2D arcade hand-placed pixel aesthetic, restrained NES simplicity and early PlayStation texture economy. Sharp visibly square pixel clusters, angular silhouettes, limited palette 24-32 colors, 2-3 FLAT shades per material, navy outlines and sparse dithering. Adult humans with NORMAL head size about1/7 body, not cute chibi. Worn working-class Caminito corrugated architecture, restrained warm afternoon colors. No smooth gradients, antialiasing, blur, glossy 3D, soft airbrushed shading, voxel cubes, big heads, real crests, sponsors, watermarks. ONE fat brown paper envelope with green Argentine-style banknotes sticking out of the top, generic notes without real faces or numbers. Genuine transparent PNG alpha background, no white/black backdrop or fake checkerboard. Requested 128x128, 4% margins, centered. Logical 32x32 enlarged nearest-neighbor.
+```
+
+## 30. fx/comisario.png
+
+```text
+Use case: stylized-concept. ONE production videogame asset for El Bondi. Match attached APPROVED NEW PIXEL ART reference, not mobile cartoon art. 1990s urban 2D arcade hand-placed pixel aesthetic, restrained NES simplicity and early PlayStation texture economy. Sharp visibly square pixel clusters, angular silhouettes, limited palette 24-32 colors, 2-3 FLAT shades per material, navy outlines and sparse dithering. Adult humans with NORMAL head size about1/7 body, not cute chibi. Worn working-class Caminito corrugated architecture, restrained warm afternoon colors. No smooth gradients, antialiasing, blur, glossy 3D, soft airbrushed shading, voxel cubes, big heads, real crests, sponsors, watermarks. ONE adult police commissioner, generic Buenos Aires 1990s style: navy uniform, navy peaked cap with small gold badge (no real insignia), thick moustache, big belly, slyly putting an envelope of cash into his jacket pocket, looking sideways. Normal adult proportions. Isometric 3/4 facing lower left, feet at bottom, small flat shadow. Genuine transparent PNG alpha background, no white/black backdrop or fake checkerboard. Requested 512x512, 4% margins, feet bottom-centered at 97% height. Logical 64x64 enlarged nearest-neighbor.
+```
+
+## 31. fx/crack.png
+
+```text
+Use case: stylized-concept. ONE production videogame asset for El Bondi. Match attached APPROVED NEW PIXEL ART reference, not mobile cartoon art. 1990s urban 2D arcade hand-placed pixel aesthetic, restrained NES simplicity and early PlayStation texture economy. Sharp visibly square pixel clusters, angular silhouettes, limited palette 24-32 colors, 2-3 FLAT shades per material, navy outlines and sparse dithering. Adult humans with NORMAL head size about1/7 body, not cute chibi. Worn working-class Caminito corrugated architecture, restrained warm afternoon colors. No smooth gradients, antialiasing, blur, glossy 3D, soft airbrushed shading, voxel cubes, big heads, real crests, sponsors, watermarks. ONE adult River star player doing keepie-uppies: white shirt with red diagonal sash, black shorts, white socks, balancing on one leg with the other knee raised, arms out for balance. Generic face, NO resemblance to any real footballer, no number, no sponsor. Leave empty space above the raised knee: the ball is a separate sprite. Isometric 3/4 facing lower right, feet at bottom, small flat shadow. Genuine transparent PNG alpha background, no white/black backdrop or fake checkerboard. Requested 512x512, 4% margins, feet bottom-centered at 97% height. Logical 64x64 enlarged nearest-neighbor.
+```
+
+## 32. fx/pelota.png
+
+```text
+Use case: stylized-concept. ONE production videogame asset for El Bondi. Match attached APPROVED NEW PIXEL ART reference, not mobile cartoon art. 1990s urban 2D arcade hand-placed pixel aesthetic, restrained NES simplicity and early PlayStation texture economy. Sharp visibly square pixel clusters, angular silhouettes, limited palette 24-32 colors, 2-3 FLAT shades per material, navy outlines and sparse dithering. Adult humans with NORMAL head size about1/7 body, not cute chibi. Worn working-class Caminito corrugated architecture, restrained warm afternoon colors. No smooth gradients, antialiasing, blur, glossy 3D, soft airbrushed shading, voxel cubes, big heads, real crests, sponsors, watermarks. ONE classic white football with black pentagons, slightly worn. Genuine transparent PNG alpha background, no white/black backdrop or fake checkerboard. Requested 64x64, centered, 4% margins. Logical 16x16 enlarged nearest-neighbor.
+```
+
+Los cuatro íconos de barrio usan la misma composición: un disco con los colores del club local y
+el bondi del clásico rival cruzándolo, para que se lea de un vistazo quién entra a casa de quién.
+Sin escudos reales: solo colores.
+
+## 33. ui/barrio_la_boca.png
+
+```text
+Use case: stylized-concept. ONE production videogame asset for El Bondi. Match attached APPROVED NEW PIXEL ART reference, not mobile cartoon art. 1990s urban 2D arcade hand-placed pixel aesthetic, restrained NES simplicity and early PlayStation texture economy. Sharp visibly square pixel clusters, angular silhouettes, limited palette 24-32 colors, 2-3 FLAT shades per material, navy outlines and sparse dithering. Adult humans with NORMAL head size about1/7 body, not cute chibi. Worn working-class Caminito corrugated architecture, restrained warm afternoon colors. No smooth gradients, antialiasing, blur, glossy 3D, soft airbrushed shading, voxel cubes, big heads, real crests, sponsors, watermarks. ROUND neighborhood badge icon. Disc in navy blue with a horizontal gold band (local colors). In front, the approved RED AND WHITE double-decker coach with white diagonal stripe and standing fans, nose down-right. Behind the disc edge, a few Caminito corrugated houses and a hint of a navy/gold stadium. No crests, no text. Genuine transparent PNG alpha background, no white/black backdrop or fake checkerboard. Requested 512x512, badge centered, 4% margins. Logical 128x128 enlarged nearest-neighbor.
+```
+
+## 34. ui/barrio_river.png
+
+```text
+Use case: stylized-concept. ONE production videogame asset for El Bondi. Match attached APPROVED NEW PIXEL ART reference, not mobile cartoon art. 1990s urban 2D arcade hand-placed pixel aesthetic, restrained NES simplicity and early PlayStation texture economy. Sharp visibly square pixel clusters, angular silhouettes, limited palette 24-32 colors, 2-3 FLAT shades per material, navy outlines and sparse dithering. Adult humans with NORMAL head size about1/7 body, not cute chibi. Worn working-class Caminito corrugated architecture, restrained warm afternoon colors. No smooth gradients, antialiasing, blur, glossy 3D, soft airbrushed shading, voxel cubes, big heads, real crests, sponsors, watermarks. ROUND neighborhood badge icon. Disc in white with a red diagonal sash (local colors). In front, the SAME double-decker coach model repainted NAVY BLUE with a GOLD horizontal band, fans in navy-gold standing on the roof, nose down-right. Behind the disc edge, a big modern concrete stadium bowl and leafy Nuñez avenues. No crests, no text. Genuine transparent PNG alpha background, no white/black backdrop or fake checkerboard. Requested 512x512, badge centered, 4% margins. Logical 128x128 enlarged nearest-neighbor.
+```
+
+## 35. ui/barrio_arroyito.png
+
+```text
+Use case: stylized-concept. ONE production videogame asset for El Bondi. Match attached APPROVED NEW PIXEL ART reference, not mobile cartoon art. 1990s urban 2D arcade hand-placed pixel aesthetic, restrained NES simplicity and early PlayStation texture economy. Sharp visibly square pixel clusters, angular silhouettes, limited palette 24-32 colors, 2-3 FLAT shades per material, navy outlines and sparse dithering. Adult humans with NORMAL head size about1/7 body, not cute chibi. Worn working-class Caminito corrugated architecture, restrained warm afternoon colors. No smooth gradients, antialiasing, blur, glossy 3D, soft airbrushed shading, voxel cubes, big heads, real crests, sponsors, watermarks. ROUND neighborhood badge icon. Disc in blue and yellow halves (local colors). In front, the SAME double-decker coach model repainted half RED and half BLACK, split vertically, fans in red-black standing on the roof, nose down-right. Behind the disc edge, the Paraná river bank and a tall stadium with a steep stand. No crests, no text. Genuine transparent PNG alpha background, no white/black backdrop or fake checkerboard. Requested 512x512, badge centered, 4% margins. Logical 128x128 enlarged nearest-neighbor.
+```
+
+## 36. ui/barrio_avellaneda.png
+
+```text
+Use case: stylized-concept. ONE production videogame asset for El Bondi. Match attached APPROVED NEW PIXEL ART reference, not mobile cartoon art. 1990s urban 2D arcade hand-placed pixel aesthetic, restrained NES simplicity and early PlayStation texture economy. Sharp visibly square pixel clusters, angular silhouettes, limited palette 24-32 colors, 2-3 FLAT shades per material, navy outlines and sparse dithering. Adult humans with NORMAL head size about1/7 body, not cute chibi. Worn working-class Caminito corrugated architecture, restrained warm afternoon colors. No smooth gradients, antialiasing, blur, glossy 3D, soft airbrushed shading, voxel cubes, big heads, real crests, sponsors, watermarks. ROUND neighborhood badge icon. Disc in red with a thin white ring (local colors). In front, the SAME double-decker coach model repainted with vertical SKY-BLUE AND WHITE stripes, fans in sky-blue and white standing on the roof, nose down-right. Behind the disc edge, a stadium with a double roof visor and low industrial Avellaneda houses. No crests, no text. Genuine transparent PNG alpha background, no white/black backdrop or fake checkerboard. Requested 512x512, badge centered, 4% margins. Logical 128x128 enlarged nearest-neighbor.
+```
+
+### Casas: la proyección tiene que ser 2:1
+
+Las tres casas salieron dibujadas a ~19° y la grilla del juego es 2:1 (26,6°). Se corrigieron
+con un corte vertical por columna (cada columna de píxeles sube según su distancia a la
+esquina del frente), que no deforma el pixel art. Si se regeneran, agregar al prompt:
+*TRUE 2:1 isometric: every horizontal edge rises exactly 1 pixel every 2 pixels; base footprint
+is a 2:1 diamond as wide as the canvas.*
+
 ## Música (no la hace ChatGPT)
 
 ChatGPT no genera música. Hoy el juego toca una cumbia sintetizada en el navegador
@@ -223,7 +308,7 @@ Después de descargarlo, pasámelo y lo integro con su loop y el control de volu
 
 ## Animaciones
 
-No hace falta pedirle animaciones a ChatGPT. El juego anima los sprites quietos: los
-defensores saltan cuando aparecen, rebotan al caminar y se tiñen cuando están aturdidos, y el
-bondi se sacude con cada golpe. Si después queremos animaciones cuadro por cuadro, se hacen en
+El juego anima los sprites quietos: los defensores saltan cuando aparecen, rebotan al caminar
+y se tiñen cuando están aturdidos, y el bondi se sacude con cada golpe. Las acciones se animan
+moviendo los sprites `fx/*` (prompts 26–32) y el ícono de la acción salta sobre el bondi. Si después queremos animaciones cuadro por cuadro, se hacen en
 una segunda pasada.

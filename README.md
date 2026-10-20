@@ -51,7 +51,8 @@ el_bondi/
         │   ├── balance.json     ← stats de bondi, defensores y acciones; coeficientes
         │   ├── levels.json      ← mapas: nodos, tramos, bifurcaciones y defensores
         │   ├── progression.json ← economía entre partidas: pagos, mejoras, desbloqueos
-        │   └── frases.json      ← frases icónicas que aparecen al ganar un nivel
+        │   ├── frases.json      ← frases icónicas que aparecen al ganar un nivel
+        │   └── barrios.json     ← barrios para elegir: club local, bondi rival, abierto o no
         ├── game/                ← lógica pura, sin Phaser (testeable y determinista)
         │   ├── sim.ts           ← la simulación: movimiento, ataques, acciones, resultado
         │   ├── levels.ts        ← carga y validación de niveles, rutas
@@ -61,13 +62,15 @@ el_bondi/
         │   ├── autoplay.ts      ← bots para balancear y simulación de campaña completa
         │   ├── settings.ts      ← opciones del jugador: volumen y música
         │   ├── frases.ts        ← frases del cartel de victoria (datos en data/frases.json)
-        │   ├── decor.ts         ← casas y faroles alrededor de la calle
+        │   ├── barrios.ts       ← barrios para elegir (datos en data/barrios.json)
+        │   ├── decor.ts         ← casas en lotes de 2×2, faroles y calles laterales fuera de la grilla
         │   ├── iso.ts           ← proyección isométrica
         │   ├── rng.ts           ← azar con semilla
         │   └── *.test.ts        ← tests de Vitest
         └── scenes/              ← dibujo e input con Phaser
             ├── PreloadScene.ts  ← carga el arte, aplica opciones y atajos de URL
             ├── MainMenuScene.ts ← menú: Jugar · Opciones · Logros
+            ├── BarrioScene.ts   ← elegir el barrio a atravesar
             ├── DeckScene.ts     ← armado del mazo
             ├── MapScene.ts      ← mapa del barrio: elegir nivel, ir al taller
             ├── ShopScene.ts     ← Taller del bondi: mejoras y desbloqueos

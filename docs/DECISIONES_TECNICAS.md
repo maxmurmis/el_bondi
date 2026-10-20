@@ -71,18 +71,25 @@ Catálogo inicial de acciones (lista de Max; nombres y efectos se ajustan en pla
   Los objetivos se fijan al usarla. Si un objetivo muere antes, se saltea.
 - La animación de cada acción (`frontend/src/scenes/actionFx.ts`) llega justo a ese tiempo.
   No hay texto con el nombre de la acción: se entiende por la animación.
+- Cada animación usa los sprites `fx_*` de `assetSpecs.ts` si existen (hincha, camioneta,
+  martillo, sobre, comisario, crack, pelota) y una forma si faltan. Al usar cualquier acción,
+  su ícono del mazo salta sobre el bondi.
 - Al ganar un nivel aparece confeti con los colores de River y un cartel con una frase icónica
   al azar de `frontend/src/data/frases.json`.
 
 ## Pantallas y flujo
 
 ```
-menú ─┬─ Jugar ─────▶ mazo ─▶ mapa del barrio ─┬─▶ partida ─▶ fin ─▶ mapa
-      │                                         └─▶ taller ─▶ mapa
+menú ─┬─ Jugar ─────▶ barrio ─▶ mazo ─▶ mapa del barrio ─┬─▶ partida ─▶ fin ─▶ mapa
+      │                                                   └─▶ taller ─▶ mapa
       ├─ Opciones ──▶ volumen · música on/off
       └─ Logros ────▶ (por definir, D21)
 ```
 
+- «Elegí el barrio a atravesar» (2026-10-20): La Boca, River, Arroyito y Avellaneda, en
+  `frontend/src/data/barrios.json`. Solo La Boca está abierta; las otras dicen «Próximamente».
+  Cada ícono es un disco con los colores del club local y el bondi del clásico rival. En
+  Avellaneda el local es Independiente y el bondi es de Racing (elección provisoria).
 - Opciones se guarda aparte de la cuenta, en la clave `el_bondi_settings` del navegador.
 - Música: cumbia sintetizada con Web Audio (`frontend/src/audio/cumbia.ts`), a 96 BPM, en loop.
   Los navegadores solo dejan sonar audio después de un click o una tecla: arranca ahí.
@@ -93,6 +100,10 @@ menú ─┬─ Jugar ─────▶ mazo ─▶ mapa del barrio ─┬─�
   pantalla de cada imagen. Los archivos van en `frontend/src/assets/`.
 - Si un archivo falta, el juego dibuja la forma provisoria. Si existe, lo usa. No hace falta
   tocar código para sumar arte.
+- La pantalla de juego no tiene vacío: el suelo cubre todo el mundo, no solo la grilla. Fuera
+  de la grilla hay vereda, calles laterales cada 8 tiles y manzanas de casas.
+- Las casas ocupan un lote de 2×2 tiles, dejan una vereda entre ellas y la calle, y se
+  espejan para que la puerta mire a la calle. Su arte está en proyección 2:1 exacta.
 - El bondi tiene dos sprites (hacia abajo-derecha y hacia arriba-derecha) y el juego los espeja
   para las otras dos direcciones. Los defensores tienen uno y se espejan para mirar al bondi.
 
