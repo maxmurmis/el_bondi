@@ -7,6 +7,7 @@ Las preguntas todavía abiertas están en [`DECISIONES.md`](DECISIONES.md).
 
 ## Base del MVP
 
+- Nombre (D14, provisorio): **El Bondi (con vos a todas partes)**.
 - Vehículo: ómnibus de River Plate.
 - Nivel: una calle de La Boca, de punta a punta.
 - Defensores: barra brava, líder de la barra, sindicalista y musicalizador.
