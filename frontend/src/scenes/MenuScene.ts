@@ -1,49 +1,71 @@
 import Phaser from 'phaser';
 import { balance, DEFENDER_IDS } from '../game/balance';
 import { allRoutes, levels } from '../game/levels';
+import { isLevelUnlocked, progression, setDeck, type Progress } from '../game/progression';
+import { getProgress, setProgress } from './store';
 import { COLORS, DEFENDER_LOOK, FONT } from './theme';
+import { button, money } from './ui';
 
-/** Level select + deck builder. Every level is open while the prototype is being tested. */
+/** Level select + deck builder. Levels open in order; actions are bought in the shop. */
 export class MenuScene extends Phaser.Scene {
-  private deck: string[] = [];
+  private draft: string[] = [];
+  private deckObjects: Phaser.GameObjects.GameObject[] = [];
 
   constructor() {
     super('menu');
   }
 
   create() {
-    this.deck = (this.registry.get('deck') as string[] | undefined) ?? [...balance.defaultDeck];
+    const p = getProgress(this);
+    this.draft = [...p.deck];
     this.deckObjects = [];
     const w = this.scale.width;
+    const cur = progression.currency;
 
-    this.add.text(w / 2, 50, 'El Bondi', { fontFamily: FONT, fontSize: '56px', color: COLORS.text, fontStyle: 'bold' }).setOrigin(0.5);
-    this.add.text(w / 2, 100, '(con vos a todas partes)', { fontFamily: FONT, fontSize: '20px', color: COLORS.muted }).setOrigin(0.5);
-    this.add.text(w / 2, 130, 'Fase 1 · prototipo gris', { fontFamily: FONT, fontSize: '14px', color: COLORS.gold }).setOrigin(0.5);
+    this.add.text(w / 2, 46, 'El Bondi', { fontFamily: FONT, fontSize: '52px', color: COLORS.text, fontStyle: 'bold' }).setOrigin(0.5);
+    this.add.text(w / 2, 92, '(con vos a todas partes)', { fontFamily: FONT, fontSize: '18px', color: COLORS.muted }).setOrigin(0.5);
 
-    this.add.text(80, 180, '1. Armá tu mazo', { fontFamily: FONT, fontSize: '22px', color: COLORS.text });
-    this.drawDeck();
+    this.add.text(w - 80, 30, money(cur.symbol, p.dollars), { fontFamily: FONT, fontSize: '26px', color: COLORS.gold, fontStyle: 'bold' }).setOrigin(1, 0);
+    this.add.text(w - 80, 62, cur.name, { fontFamily: FONT, fontSize: '13px', color: COLORS.muted }).setOrigin(1, 0);
+    button(this, w - 300, 90, 220, 44, '🔧 Taller del bondi (T)', () => this.scene.start('shop'), { fill: 0x3d2b2b });
+    this.input.keyboard?.on('keydown-T', () => this.scene.start('shop'));
 
-    this.add.text(80, 420, '2. Elegí el nivel', { fontFamily: FONT, fontSize: '22px', color: COLORS.text });
+    this.add.text(80, 150, '1. Armá tu mazo', { fontFamily: FONT, fontSize: '22px', color: COLORS.text });
+    this.drawDeck(p);
+
+    this.add.text(80, 400, '2. Elegí el nivel', { fontFamily: FONT, fontSize: '22px', color: COLORS.text });
     levels.forEach((level, i) => {
       const x = 80 + i * 380;
-      const routes = allRoutes(level).length;
-      const card = this.add.rectangle(x, 460, 350, 130, 0x2b303b).setOrigin(0).setStrokeStyle(2, 0x4a5262);
-      this.add.text(x + 16, 474, level.name, { fontFamily: FONT, fontSize: '20px', color: COLORS.text, fontStyle: 'bold' });
-      this.add.text(x + 16, 506, level.description, { fontFamily: FONT, fontSize: '14px', color: COLORS.muted, wordWrap: { width: 320 } });
-      this.add.text(x + 16, 556, `${level.defenders.length} defensores · ${routes} rutas`, { fontFamily: FONT, fontSize: '13px', color: COLORS.gold });
+      const open = isLevelUnlocked(p, i);
+      const cleared = p.clearedLevels.includes(level.id);
+      const card = this.add
+        .rectangle(x, 440, 350, 130, open ? 0x2b303b : 0x23262d)
+        .setOrigin(0)
+        .setStrokeStyle(2, cleared ? 0x66bb6a : 0x4a5262);
+      const alpha = open ? 1 : 0.45;
+      this.add.text(x + 16, 454, level.name, { fontFamily: FONT, fontSize: '20px', color: COLORS.text, fontStyle: 'bold' }).setAlpha(alpha);
+      this.add.text(x + 16, 486, level.description, { fontFamily: FONT, fontSize: '14px', color: COLORS.muted, wordWrap: { width: 320 } }).setAlpha(alpha);
+      const status = !open
+        ? '🔒 Ganá el nivel anterior'
+        : cleared
+          ? '✔ Ganado'
+          : `Primera victoria: +${money(cur.symbol, progression.payout.firstClearBonus[i])}`;
+      this.add.text(x + 16, 536, `${level.defenders.length} defensores · ${allRoutes(level).length} rutas`, { fontFamily: FONT, fontSize: '13px', color: COLORS.gold }).setAlpha(alpha);
+      this.add.text(x + 16, 552, status, { fontFamily: FONT, fontSize: '13px', color: cleared ? COLORS.good : COLORS.muted });
+      if (!open) return;
       card.setInteractive({ useHandCursor: true });
       card.on('pointerover', () => card.setStrokeStyle(2, 0xffffff));
-      card.on('pointerout', () => card.setStrokeStyle(2, 0x4a5262));
+      card.on('pointerout', () => card.setStrokeStyle(2, cleared ? 0x66bb6a : 0x4a5262));
       card.on('pointerdown', () => this.start(i));
     });
 
-    this.add.text(80, 620, 'Defensores:', { fontFamily: FONT, fontSize: '14px', color: COLORS.muted });
+    this.add.text(80, 610, 'Defensores:', { fontFamily: FONT, fontSize: '14px', color: COLORS.muted });
     DEFENDER_IDS.forEach((id, i) => {
       const look = DEFENDER_LOOK[id];
       const x = 180 + i * 210;
-      this.add.circle(x, 630, look.radius, look.color).setStrokeStyle(2, 0xffffff);
-      this.add.text(x, 630, look.label, { fontFamily: FONT, fontSize: '11px', color: '#fff' }).setOrigin(0.5);
-      this.add.text(x + 20, 622, balance.defenders[id].name, { fontFamily: FONT, fontSize: '14px', color: COLORS.text });
+      this.add.circle(x, 620, look.radius, look.color).setStrokeStyle(2, 0xffffff);
+      this.add.text(x, 620, look.label, { fontFamily: FONT, fontSize: '11px', color: '#fff' }).setOrigin(0.5);
+      this.add.text(x + 20, 612, balance.defenders[id].name, { fontFamily: FONT, fontSize: '14px', color: COLORS.text });
     });
     this.add
       .text(w / 2, 690, 'En la partida: 1-4 acciones · click en la flecha para elegir rama · D debug · F velocidad x2 · P pausa', {
@@ -54,54 +76,61 @@ export class MenuScene extends Phaser.Scene {
       .setOrigin(0.5);
   }
 
-  private deckObjects: Phaser.GameObjects.GameObject[] = [];
-
-  private drawDeck() {
+  private drawDeck(p: Progress) {
     this.deckObjects.forEach((o) => o.destroy());
     this.deckObjects = [];
-    const ids = Object.keys(balance.actions);
-    ids.forEach((id, i) => {
+    Object.keys(balance.actions).forEach((id, i) => {
       const a = balance.actions[id];
       const x = 80 + (i % 3) * 380;
-      const y = 220 + Math.floor(i / 3) * 90;
-      const selected = this.deck.includes(id);
+      const y = 190 + Math.floor(i / 3) * 90;
+      const unlocked = p.unlockedActions.includes(id);
+      const selected = this.draft.includes(id);
       const box = this.add
-        .rectangle(x, y, 350, 76, selected ? 0x3d2b2b : 0x2b303b)
+        .rectangle(x, y, 350, 76, selected ? 0x3d2b2b : unlocked ? 0x2b303b : 0x23262d)
         .setOrigin(0)
-        .setStrokeStyle(2, selected ? COLORS.river : 0x4a5262)
-        .setInteractive({ useHandCursor: true });
-      const title = this.add.text(x + 14, y + 10, `${selected ? '✔ ' : ''}${a.name}`, { fontFamily: FONT, fontSize: '16px', color: COLORS.text });
-      const best = Object.entries(balance.coefficients[id]).sort((p, q) => q[1] - p[1])[0];
-      const info = this.add.text(
-        x + 14,
-        y + 38,
-        `$${a.cost} · recarga ${a.cooldownMs / 1000}s · fuerte vs ${balance.defenders[best[0] as keyof typeof balance.defenders].name}`,
-        { fontFamily: FONT, fontSize: '13px', color: COLORS.muted },
-      );
-      box.on('pointerdown', () => this.toggle(id));
+        .setStrokeStyle(2, selected ? COLORS.river : 0x4a5262);
+      const lvl = p.actionLevels[id];
+      const title = this.add
+        .text(x + 14, y + 10, `${selected ? '✔ ' : unlocked ? '' : '🔒 '}${a.name}${unlocked ? `  · nv ${lvl}` : ''}`, {
+          fontFamily: FONT,
+          fontSize: '16px',
+          color: COLORS.text,
+        })
+        .setAlpha(unlocked ? 1 : 0.5);
+      const best = Object.entries(balance.coefficients[id]).sort((q, r) => r[1] - q[1])[0];
+      const info = this.add
+        .text(
+          x + 14,
+          y + 38,
+          unlocked
+            ? `fuerte vs ${balance.defenders[best[0] as keyof typeof balance.defenders].name}`
+            : `Se desbloquea en el taller: ${money(progression.currency.symbol, progression.unlockCosts[id])}`,
+          { fontFamily: FONT, fontSize: '13px', color: COLORS.muted },
+        )
+        .setAlpha(unlocked ? 1 : 0.7);
+      if (unlocked) box.setInteractive({ useHandCursor: true }).on('pointerdown', () => this.toggle(id));
       this.deckObjects.push(box, title, info);
     });
-    const count = this.add.text(320, 184, `(${this.deck.length}/${balance.deckSize})`, {
-      fontFamily: FONT,
-      fontSize: '18px',
-      color: this.deck.length === balance.deckSize ? COLORS.good : COLORS.bad,
-    });
-    this.deckObjects.push(count);
+    const ok = this.draft.length === balance.deckSize;
+    this.deckObjects.push(
+      this.add.text(290, 154, `(${this.draft.length}/${balance.deckSize})`, { fontFamily: FONT, fontSize: '18px', color: ok ? COLORS.good : COLORS.bad }),
+    );
   }
 
   private toggle(id: string) {
-    if (this.deck.includes(id)) this.deck = this.deck.filter((a) => a !== id);
-    else if (this.deck.length < balance.deckSize) this.deck = [...this.deck, id];
-    this.registry.set('deck', this.deck);
-    this.drawDeck();
+    if (this.draft.includes(id)) this.draft = this.draft.filter((a) => a !== id);
+    else if (this.draft.length < balance.deckSize) this.draft = [...this.draft, id];
+    const p = getProgress(this);
+    const next = setDeck(p, this.draft);
+    if (next !== p) setProgress(this, next);
+    this.drawDeck(getProgress(this));
   }
 
   private start(levelIndex: number) {
-    if (this.deck.length !== balance.deckSize) {
+    if (this.draft.length !== balance.deckSize) {
       this.cameras.main.shake(150, 0.004);
       return;
     }
-    this.registry.set('deck', this.deck);
-    this.scene.start('game', { levelIndex, deck: this.deck });
+    this.scene.start('game', { levelIndex, deck: this.draft });
   }
 }

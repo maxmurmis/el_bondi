@@ -1,0 +1,221 @@
+import raw from '../data/progression.json';
+import { balance as defaultBalance, type Balance } from './balance';
+import { levels } from './levels';
+import type { Outcome } from './sim';
+
+/*
+ * Progress between runs. Pure functions: every change returns a new Progress.
+ *
+ *   run ends ──▶ applyRunResult (pays dollars, marks level cleared)
+ *   shop     ──▶ buyBusUpgrade · buyActionLevel · unlockAction
+ *   run starts ─▶ applyUpgrades(balance, progress) ──▶ createSim(level, { balance })
+ */
+
+export type BusUpgradeId = 'vida' | 'blindaje' | 'ataque';
+export const BUS_UPGRADE_IDS: BusUpgradeId[] = ['vida', 'blindaje', 'ataque'];
+
+export interface ProgressionConfig {
+  currency: { name: string; symbol: string };
+  startingActions: string[];
+  unlockCosts: Record<string, number>;
+  busUpgrades: Record<BusUpgradeId, { name: string; description: string; perLevel: number; costs: number[] }>;
+  actionUpgrades: {
+    maxLevel: number;
+    powerPerLevel: number;
+    costReductionPerLevel: number;
+    cooldownReductionPerLevel: number;
+    costs: number[];
+  };
+  payout: { victoryMultiplier: number; defeatMultiplier: number; firstClearBonus: number[] };
+}
+
+export const progression = raw as ProgressionConfig;
+
+export interface Progress {
+  version: 1;
+  dollars: number;
+  clearedLevels: string[];
+  unlockedActions: string[];
+  /** Level of each unlocked action, starting at 1. */
+  actionLevels: Record<string, number>;
+  /** Level of each bus upgrade, starting at 0. */
+  busLevels: Record<BusUpgradeId, number>;
+  deck: string[];
+}
+
+export type PurchaseResult = 'ok' | 'no_dollars' | 'max_level' | 'locked' | 'already_unlocked' | 'unknown';
+
+export function defaultProgress(cfg: ProgressionConfig = progression, b: Balance = defaultBalance): Progress {
+  return {
+    version: 1,
+    dollars: 0,
+    clearedLevels: [],
+    unlockedActions: [...cfg.startingActions],
+    actionLevels: Object.fromEntries(cfg.startingActions.map((a) => [a, 1])),
+    busLevels: { vida: 0, blindaje: 0, ataque: 0 },
+    deck: cfg.startingActions.slice(0, b.deckSize),
+  };
+}
+
+/** Return the list of problems in the progression config; empty means valid. */
+export function validateProgression(cfg: ProgressionConfig = progression, b: Balance = defaultBalance): string[] {
+  const problems: string[] = [];
+  const actions = Object.keys(b.actions);
+  if (cfg.startingActions.length < b.deckSize) problems.push('startingActions no alcanza para un mazo');
+  for (const a of cfg.startingActions) if (!b.actions[a]) problems.push(`startingActions con acción inexistente ${a}`);
+  for (const a of actions) {
+    const starts = cfg.startingActions.includes(a);
+    const buyable = cfg.unlockCosts[a] !== undefined;
+    if (starts === buyable) problems.push(`la acción ${a} debe estar en startingActions o en unlockCosts, no en los dos ni en ninguno`);
+  }
+  for (const id of BUS_UPGRADE_IDS) if (!cfg.busUpgrades[id]) problems.push(`falta la mejora de bondi ${id}`);
+  if (cfg.actionUpgrades.costs.length !== cfg.actionUpgrades.maxLevel - 1) problems.push('actionUpgrades.costs debe tener maxLevel - 1 precios');
+  const maxArmor = cfg.busUpgrades.blindaje.perLevel * cfg.busUpgrades.blindaje.costs.length;
+  if (maxArmor >= 1) problems.push('el blindaje al máximo no puede llegar a 100 %');
+  if (cfg.payout.firstClearBonus.length !== levels.length) problems.push('firstClearBonus debe tener un valor por nivel');
+  return problems;
+}
+
+/** Read progress from storage. Corrupt or missing data yields a fresh progress. */
+export function loadProgress(storage: Pick<Storage, 'getItem'> | undefined, key = 'el_bondi_progress'): Progress {
+  const fresh = defaultProgress();
+  try {
+    const text = storage?.getItem(key);
+    if (!text) return fresh;
+    const p = JSON.parse(text) as Partial<Progress>;
+    if (p.version !== 1) return fresh;
+    const unlocked = (p.unlockedActions ?? []).filter((a) => defaultBalance.actions[a]);
+    for (const a of fresh.unlockedActions) if (!unlocked.includes(a)) unlocked.push(a);
+    const actionLevels: Record<string, number> = {};
+    for (const a of unlocked) {
+      const lvl = Number(p.actionLevels?.[a] ?? 1);
+      actionLevels[a] = Math.min(progression.actionUpgrades.maxLevel, Math.max(1, Math.floor(lvl) || 1));
+    }
+    const busLevels = { ...fresh.busLevels };
+    for (const id of BUS_UPGRADE_IDS) {
+      const lvl = Math.floor(Number(p.busLevels?.[id] ?? 0)) || 0;
+      busLevels[id] = Math.min(progression.busUpgrades[id].costs.length, Math.max(0, lvl));
+    }
+    const deck = (p.deck ?? []).filter((a) => unlocked.includes(a));
+    return {
+      version: 1,
+      dollars: Math.max(0, Math.floor(Number(p.dollars) || 0)),
+      clearedLevels: (p.clearedLevels ?? []).filter((id) => levels.some((l) => l.id === id)),
+      unlockedActions: unlocked,
+      actionLevels,
+      busLevels,
+      deck: new Set(deck).size === defaultBalance.deckSize ? deck : fresh.deck,
+    };
+  } catch {
+    return fresh;
+  }
+}
+
+export function saveProgress(storage: Pick<Storage, 'setItem'> | undefined, p: Progress, key = 'el_bondi_progress') {
+  try {
+    storage?.setItem(key, JSON.stringify(p));
+  } catch {
+    // Storage blocked or full: progress lives only in memory for this session.
+  }
+}
+
+export function isLevelUnlocked(p: Progress, levelIndex: number): boolean {
+  return levelIndex === 0 || p.clearedLevels.includes(levels[levelIndex - 1]?.id);
+}
+
+/** Return the price of the next bus upgrade level, or null at max level. */
+export function nextBusCost(p: Progress, id: BusUpgradeId): number | null {
+  return progression.busUpgrades[id].costs[p.busLevels[id]] ?? null;
+}
+
+/** Return the price of the next level of an action, or null if locked or at max level. */
+export function nextActionCost(p: Progress, actionId: string): number | null {
+  const lvl = p.actionLevels[actionId];
+  if (lvl === undefined) return null;
+  return progression.actionUpgrades.costs[lvl - 1] ?? null;
+}
+
+export function buyBusUpgrade(p: Progress, id: BusUpgradeId): { progress: Progress; result: PurchaseResult } {
+  if (!progression.busUpgrades[id]) return { progress: p, result: 'unknown' };
+  const cost = nextBusCost(p, id);
+  if (cost === null) return { progress: p, result: 'max_level' };
+  if (p.dollars < cost) return { progress: p, result: 'no_dollars' };
+  return {
+    progress: { ...p, dollars: p.dollars - cost, busLevels: { ...p.busLevels, [id]: p.busLevels[id] + 1 } },
+    result: 'ok',
+  };
+}
+
+export function buyActionLevel(p: Progress, actionId: string): { progress: Progress; result: PurchaseResult } {
+  if (!defaultBalance.actions[actionId]) return { progress: p, result: 'unknown' };
+  if (!p.unlockedActions.includes(actionId)) return { progress: p, result: 'locked' };
+  const cost = nextActionCost(p, actionId);
+  if (cost === null) return { progress: p, result: 'max_level' };
+  if (p.dollars < cost) return { progress: p, result: 'no_dollars' };
+  return {
+    progress: { ...p, dollars: p.dollars - cost, actionLevels: { ...p.actionLevels, [actionId]: p.actionLevels[actionId] + 1 } },
+    result: 'ok',
+  };
+}
+
+export function unlockAction(p: Progress, actionId: string): { progress: Progress; result: PurchaseResult } {
+  const cost = progression.unlockCosts[actionId];
+  if (cost === undefined) return { progress: p, result: p.unlockedActions.includes(actionId) ? 'already_unlocked' : 'unknown' };
+  if (p.unlockedActions.includes(actionId)) return { progress: p, result: 'already_unlocked' };
+  if (p.dollars < cost) return { progress: p, result: 'no_dollars' };
+  return {
+    progress: {
+      ...p,
+      dollars: p.dollars - cost,
+      unlockedActions: [...p.unlockedActions, actionId],
+      actionLevels: { ...p.actionLevels, [actionId]: 1 },
+    },
+    result: 'ok',
+  };
+}
+
+/** Replace the deck. Returns the same progress if the deck is not valid. */
+export function setDeck(p: Progress, deck: string[]): Progress {
+  const valid = deck.length === defaultBalance.deckSize && new Set(deck).size === deck.length && deck.every((a) => p.unlockedActions.includes(a));
+  return valid ? { ...p, deck: [...deck] } : p;
+}
+
+/** Return a copy of the balance with the player's upgrades applied. */
+export function applyUpgrades(b: Balance, p: Progress): Balance {
+  const out = structuredClone(b);
+  const bu = progression.busUpgrades;
+  out.bus.maxHp = Math.round(b.bus.maxHp * (1 + bu.vida.perLevel * p.busLevels.vida));
+  out.bus.armor = Math.min(0.9, b.bus.armor + bu.blindaje.perLevel * p.busLevels.blindaje);
+  out.bus.basicAttack.damage = b.bus.basicAttack.damage * (1 + bu.ataque.perLevel * p.busLevels.ataque);
+  const au = progression.actionUpgrades;
+  for (const [id, lvl] of Object.entries(p.actionLevels)) {
+    const a = out.actions[id];
+    if (!a) continue;
+    const steps = lvl - 1;
+    a.power = b.actions[id].power * (1 + au.powerPerLevel * steps);
+    a.cost = Math.max(1, Math.round(b.actions[id].cost * (1 - au.costReductionPerLevel * steps)));
+    a.cooldownMs = Math.round(b.actions[id].cooldownMs * (1 - au.cooldownReductionPerLevel * steps));
+  }
+  return out;
+}
+
+export interface RunPayout {
+  dollars: number;
+  firstClear: boolean;
+}
+
+/** Return what a finished run pays: earned coins × multiplier, plus a one-time bonus on first clear. */
+export function runPayout(p: Progress, levelIndex: number, outcome: Outcome, earned: number): RunPayout {
+  const cfg = progression.payout;
+  const win = outcome === 'victory';
+  const firstClear = win && !p.clearedLevels.includes(levels[levelIndex].id);
+  const base = Math.floor(earned * (win ? cfg.victoryMultiplier : cfg.defeatMultiplier));
+  return { dollars: base + (firstClear ? cfg.firstClearBonus[levelIndex] : 0), firstClear };
+}
+
+export function applyRunResult(p: Progress, levelIndex: number, outcome: Outcome, earned: number): { progress: Progress; payout: RunPayout } {
+  const payout = runPayout(p, levelIndex, outcome, earned);
+  const id = levels[levelIndex].id;
+  const cleared = outcome === 'victory' && !p.clearedLevels.includes(id) ? [...p.clearedLevels, id] : p.clearedLevels;
+  return { progress: { ...p, dollars: p.dollars + payout.dollars, clearedLevels: cleared }, payout };
+}

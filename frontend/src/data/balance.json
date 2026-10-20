@@ -1,6 +1,7 @@
 {
   "bus": {
     "maxHp": 1000,
+    "armor": 0,
     "speedTilesPerSec": 0.45,
     "basicAttack": {
       "damage": 14,
@@ -150,7 +151,7 @@
   "defaultDeck": [
     "bajar_hinchas",
     "refuerzos",
-    "coimear_comisario",
-    "cortar_luz"
+    "jueguitos",
+    "coimear_comisario"
   ]
 }

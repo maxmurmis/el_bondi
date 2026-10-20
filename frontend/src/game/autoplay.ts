@@ -1,5 +1,20 @@
-import type { LevelDef } from './levels';
-import { outgoing } from './levels';
+import { balance } from './balance';
+import { levels, outgoing, type LevelDef } from './levels';
+import {
+  applyRunResult,
+  applyUpgrades,
+  BUS_UPGRADE_IDS,
+  buyActionLevel,
+  buyBusUpgrade,
+  defaultProgress,
+  isLevelUnlocked,
+  nextActionCost,
+  nextBusCost,
+  progression,
+  setDeck,
+  unlockAction,
+  type Progress,
+} from './progression';
 import { actionTargets, chooseBranch, createSim, step, useAction, type SimOptions, type SimState } from './sim';
 
 /*
@@ -32,6 +47,7 @@ export interface RunResult {
   hpLeft: number;
   kills: number;
   coins: number;
+  earned: number;
 }
 
 /** Play a level to the end with a strategy and return the summary. */
@@ -53,5 +69,58 @@ export function runHeadless(
     step(s, TICK);
     s.events = [];
   }
-  return { outcome: s.outcome, timeMs: s.timeMs, hpLeft: Math.round(s.bus.hp), kills: s.kills, coins: s.coins };
+  return { outcome: s.outcome, timeMs: s.timeMs, hpLeft: Math.round(s.bus.hp), kills: s.kills, coins: s.coins, earned: s.earned };
+}
+
+/*
+ * Campaign simulation: a bot that plays the highest unlocked level with random forks,
+ * cashes the payout and spends it on the cheapest purchase. Measures how many runs
+ * a whole campaign takes, which is the pacing of the progression.
+ */
+
+export interface CampaignResult {
+  runs: number;
+  runsToClear: number[];
+  finished: boolean;
+}
+
+function cheapestPurchase(p: Progress): Progress | null {
+  const options: Array<{ cost: number; apply: () => Progress }> = [];
+  for (const id of BUS_UPGRADE_IDS) {
+    const cost = nextBusCost(p, id);
+    if (cost !== null) options.push({ cost, apply: () => buyBusUpgrade(p, id).progress });
+  }
+  for (const a of p.deck) {
+    const cost = nextActionCost(p, a);
+    if (cost !== null) options.push({ cost, apply: () => buyActionLevel(p, a).progress });
+  }
+  for (const [a, cost] of Object.entries(progression.unlockCosts)) {
+    if (!p.unlockedActions.includes(a)) {
+      options.push({
+        cost,
+        apply: () => {
+          const next = unlockAction(p, a).progress;
+          return setDeck(next, [...next.deck.slice(0, -1), a]);
+        },
+      });
+    }
+  }
+  const affordable = options.filter((o) => o.cost <= p.dollars).sort((x, y) => x.cost - y.cost);
+  return affordable.length ? affordable[0].apply() : null;
+}
+
+export function simulateCampaign(seed: number, maxRuns = 100): CampaignResult {
+  let p = defaultProgress();
+  const runsToClear: number[] = [];
+  for (let run = 1; run <= maxRuns; run++) {
+    let levelIndex = 0;
+    while (levelIndex + 1 < levels.length && isLevelUnlocked(p, levelIndex + 1)) levelIndex++;
+    const r = runHeadless(levels[levelIndex], 'greedy', { seed: seed * 1000 + run, balance: applyUpgrades(balance, p), deck: p.deck });
+    const before = p.clearedLevels.length;
+    p = applyRunResult(p, levelIndex, r.outcome, r.earned).progress;
+    if (p.clearedLevels.length > before) runsToClear.push(run);
+    if (p.clearedLevels.length === levels.length) return { runs: run, runsToClear, finished: true };
+    for (let next = cheapestPurchase(p); next; next = cheapestPurchase(p)) p = next;
+  }
+  return { runs: maxRuns, runsToClear, finished: false };
 }

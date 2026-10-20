@@ -17,6 +17,13 @@ propuesta mía:
   pega mucho.
 - B. Otra idea tuya: se cambia el nombre y los números en `balance.json` sin tocar código.
 
+### D20. ¿La moneda entre partidas se llama «dólares blue»?
+
+La puse yo, en línea con el tono de D8. Cambiarla es tocar una línea de `progression.json`.
+
+- **A. Dólares blue (implementado).**
+- B. Otro nombre: «aguante», «fichas», «mangos».
+
 ## No bloquean todavía
 
 ### D12. ¿Qué viene después del MVP?

@@ -37,6 +37,8 @@ export interface ActionStats {
 export interface Balance {
   bus: {
     maxHp: number;
+    /** Fraction of incoming damage the bus ignores, 0–1. */
+    armor: number;
     speedTilesPerSec: number;
     basicAttack: { damage: number; rangeTiles: number; cooldownMs: number };
   };

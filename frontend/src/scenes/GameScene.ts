@@ -1,9 +1,13 @@
 import Phaser from 'phaser';
 import { greedyTurn } from '../game/autoplay';
+import { balance } from '../game/balance';
 import { gridToScreen, TILE_H, TILE_W } from '../game/iso';
 import { levels, nodePoint, outgoing, type LevelDef, type Point } from '../game/levels';
+import { applyRunResult, applyUpgrades, isLevelUnlocked, progression } from '../game/progression';
 import { actionTargets, chooseBranch, createSim, drainEvents, nextFork, step, useAction, type SimState } from '../game/sim';
+import { getProgress, setProgress } from './store';
 import { COLORS, DEFENDER_LOOK, FONT } from './theme';
+import { money } from './ui';
 
 interface GameData {
   levelIndex: number;
@@ -50,7 +54,8 @@ export class GameScene extends Phaser.Scene {
   init(data: GameData) {
     this.levelIndex = data.levelIndex;
     this.level = levels[data.levelIndex];
-    this.sim = createSim(this.level, { deck: data.deck, seed: Math.floor(Math.random() * 1e9) });
+    const upgraded = applyUpgrades(balance, getProgress(this));
+    this.sim = createSim(this.level, { deck: data.deck, seed: Math.floor(Math.random() * 1e9), balance: upgraded });
     this.buttons = [];
     this.arrows = [];
     this.arrowsFork = null;
@@ -173,7 +178,7 @@ export class GameScene extends Phaser.Scene {
     kb.on('keydown-R', () => this.scene.restart({ levelIndex: this.levelIndex, deck: this.sim.deck }));
     kb.on('keydown-ESC', () => this.scene.start('menu'));
     kb.on('keydown-N', () => {
-      if (this.ended && this.sim.outcome === 'victory' && this.levelIndex + 1 < levels.length) {
+      if (this.ended && this.levelIndex + 1 < levels.length && isLevelUnlocked(getProgress(this), this.levelIndex + 1)) {
         this.scene.start('game', { levelIndex: this.levelIndex + 1, deck: this.sim.deck });
       }
     });
@@ -347,6 +352,8 @@ export class GameScene extends Phaser.Scene {
     const h = this.scale.height;
     const s = this.sim;
     const win = s.outcome === 'victory';
+    const { progress, payout } = applyRunResult(getProgress(this), this.levelIndex, s.outcome, s.earned);
+    setProgress(this, progress);
     this.add.rectangle(0, 0, w, h, 0x000000, 0.7).setOrigin(0).setScrollFactor(0).setDepth(200);
     this.add
       .text(w / 2, h / 2 - 90, win ? '¡Llegaste! Con vos a todas partes.' : 'Te bajaron del bondi.', {
@@ -367,15 +374,24 @@ export class GameScene extends Phaser.Scene {
       .setOrigin(0.5)
       .setScrollFactor(0)
       .setDepth(201);
+    const cur = progression.currency;
+    const paid =
+      `Cobraste ${money(cur.symbol, payout.dollars)}` +
+      (payout.firstClear ? ` (incluye ${money(cur.symbol, progression.payout.firstClearBonus[this.levelIndex])} por la primera victoria)` : '') +
+      (win ? '' : ' · perdiendo se cobra la mitad') +
+      `  ·  Total: ${money(cur.symbol, progress.dollars)}`;
+    this.add.text(w / 2, h / 2 + 4, paid, { fontFamily: FONT, fontSize: '18px', color: COLORS.gold }).setOrigin(0.5).setScrollFactor(0).setDepth(201);
     const options: Array<[string, () => void]> = [['Reintentar (R)', () => this.scene.restart({ levelIndex: this.levelIndex, deck: s.deck })]];
-    if (win && this.levelIndex + 1 < levels.length) {
+    if (this.levelIndex + 1 < levels.length && isLevelUnlocked(progress, this.levelIndex + 1)) {
       options.push(['Siguiente nivel (N)', () => this.scene.start('game', { levelIndex: this.levelIndex + 1, deck: s.deck })]);
     }
+    options.push(['Taller (T)', () => this.scene.start('shop')]);
     options.push(['Menú (Esc)', () => this.scene.start('menu')]);
+    this.input.keyboard?.on('keydown-T', () => this.scene.start('shop'));
     options.forEach(([text, cb], i) => {
       const x = w / 2 + (i - (options.length - 1) / 2) * 240;
-      const btn = this.add.rectangle(x, h / 2 + 50, 220, 50, 0x2b303b).setStrokeStyle(2, 0xffffff).setScrollFactor(0).setDepth(201);
-      this.add.text(x, h / 2 + 50, text, { fontFamily: FONT, fontSize: '16px', color: COLORS.text }).setOrigin(0.5).setScrollFactor(0).setDepth(202);
+      const btn = this.add.rectangle(x, h / 2 + 70, 220, 50, 0x2b303b).setStrokeStyle(2, 0xffffff).setScrollFactor(0).setDepth(201);
+      this.add.text(x, h / 2 + 70, text, { fontFamily: FONT, fontSize: '16px', color: COLORS.text }).setOrigin(0.5).setScrollFactor(0).setDepth(202);
       btn.setInteractive({ useHandCursor: true }).on('pointerdown', cb);
     });
   }

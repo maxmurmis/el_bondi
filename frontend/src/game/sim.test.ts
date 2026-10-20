@@ -204,10 +204,32 @@ describe('acciones', () => {
   });
 
   it('cortar la luz aturde a todos en el radio', () => {
-    const s = createSim(lvl, { balance: harmlessBus() });
+    const s = createSim(lvl, { balance: harmlessBus(), deck: ['bajar_hinchas', 'refuerzos', 'cortar_luz', 'jueguitos'] });
     s.coins = 100;
     expect(useAction(s, 'cortar_luz')).toBe('ok');
     expect(s.defenders.every((d) => d.stunnedLeft > 0)).toBe(true);
+  });
+});
+
+describe('blindaje', () => {
+  it('reduce el daño recibido en la proporción del blindaje', () => {
+    const lvl = withDefenders([{ type: 'lider', col: 1, row: 7 }]);
+    const plain = createSim(lvl, { balance: harmlessBus() });
+    const armored = harmlessBus();
+    armored.bus.armor = 0.25;
+    const tank = createSim(lvl, { balance: armored });
+    step(plain, 100);
+    step(tank, 100);
+    expect(tank.bus.maxHp - tank.bus.hp).toBeCloseTo((plain.bus.maxHp - plain.bus.hp) * 0.75, 5);
+  });
+});
+
+describe('ganancia de la partida', () => {
+  it('earned suma lo ganado aunque se gaste', () => {
+    const s = createSim(withDefenders([{ type: 'barra', col: 2, row: 6 }]));
+    run(s);
+    s.coins = 0;
+    expect(s.earned).toBe(balance.defenders.barra.reward);
   });
 });
 

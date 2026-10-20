@@ -1,0 +1,75 @@
+{
+  "currency": {
+    "name": "dólares blue",
+    "symbol": "US$"
+  },
+  "startingActions": [
+    "bajar_hinchas",
+    "refuerzos",
+    "jueguitos",
+    "coimear_comisario"
+  ],
+  "unlockCosts": {
+    "cortar_luz": 250,
+    "presidente_fifa": 400
+  },
+  "busUpgrades": {
+    "vida": {
+      "name": "Chapa reforzada",
+      "description": "+15 % de vida por nivel",
+      "perLevel": 0.15,
+      "costs": [
+        100,
+        200,
+        350,
+        550,
+        800
+      ]
+    },
+    "blindaje": {
+      "name": "Blindaje",
+      "description": "−6 % de daño recibido por nivel",
+      "perLevel": 0.06,
+      "costs": [
+        120,
+        240,
+        400,
+        600,
+        900
+      ]
+    },
+    "ataque": {
+      "name": "Ataque básico",
+      "description": "+20 % de daño del ataque básico por nivel",
+      "perLevel": 0.2,
+      "costs": [
+        100,
+        200,
+        350,
+        550,
+        800
+      ]
+    }
+  },
+  "actionUpgrades": {
+    "maxLevel": 5,
+    "powerPerLevel": 0.15,
+    "costReductionPerLevel": 0.06,
+    "cooldownReductionPerLevel": 0.05,
+    "costs": [
+      80,
+      160,
+      280,
+      450
+    ]
+  },
+  "payout": {
+    "victoryMultiplier": 1,
+    "defeatMultiplier": 0.5,
+    "firstClearBonus": [
+      50,
+      100,
+      200
+    ]
+  }
+}

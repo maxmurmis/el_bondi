@@ -56,12 +56,30 @@ Catálogo inicial de acciones (lista de Max; nombres y efectos se ajustan en pla
 | Cortar la luz del barrio | Área | Todos los defensores pierden precisión o cadencia |
 | Jugador famoso haciendo jueguitos | Distracción | Los defensores cercanos dejan de atacar un rato |
 
+## Progresión (Fase 2)
+
+Los números viven en `frontend/src/data/progression.json`.
+
+- Moneda entre partidas: **dólares blue** (US$). La moneda de la partida ($) no se guarda.
+- Pago al terminar: lo ganado en la partida × 1 si gana, × 0,5 si pierde. La primera victoria
+  de cada nivel suma un bonus único.
+- Taller del bondi: vida (+15 %/nivel), blindaje (−6 % de daño/nivel) y ataque básico
+  (+20 %/nivel), 5 niveles cada una. Las acciones suben hasta nivel 5: +15 % de efecto,
+  −6 % de costo y −5 % de recarga por nivel.
+- Acciones de arranque: bajar hinchas, refuerzos, jueguitos y coimear al comisario. Cortar la
+  luz y el presidente de la FIFA se desbloquean pagando.
+- Los niveles se abren en orden.
+- Guardado: localStorage, clave `el_bondi_progress`, con versión. Pasa al backend en la Fase 4.
+
 ## Arquitectura del cliente
 
 - `frontend/src/game/`: lógica pura en TypeScript, sin Phaser. Determinista con semilla.
   Se testea con Vitest y se balancea con un bot (`npm run balance`).
 - `frontend/src/scenes/`: escenas de Phaser que leen el estado y lo dibujan.
-- `frontend/src/data/`: `balance.json` (números) y `levels.json` (mapas). Los dos se validan por test.
+- `frontend/src/data/`: `balance.json` (números), `levels.json` (mapas) y `progression.json`
+  (economía y mejoras). Los tres se validan por test.
+- Las mejoras no tocan la simulación: `applyUpgrades(balance, progress)` devuelve un balance
+  modificado y la partida arranca con ese balance.
 - La dificultad de un nivel sale sobre todo de sus defensores y su camino. Los multiplicadores
   `difficulty.hpMultiplier` y `damageMultiplier` son ajuste fino.
 

@@ -51,6 +51,8 @@ export interface SimState {
   bus: BusState;
   defenders: DefenderState[];
   coins: number;
+  /** Coins earned during the run, spent or not. Base of the end-of-run payout. */
+  earned: number;
   deck: string[];
   actionCooldownLeft: Record<string, number>;
   choices: Record<string, string>;
@@ -101,6 +103,7 @@ export function createSim(level: LevelDef, opts: SimOptions = {}): SimState {
     },
     defenders,
     coins: 0,
+    earned: 0,
     deck: [...deck],
     actionCooldownLeft: Object.fromEntries(deck.map((a) => [a, 0])),
     choices: {},
@@ -140,6 +143,7 @@ function damageDefender(s: SimState, d: DefenderState, amount: number) {
     d.alive = false;
     const reward = s.balance.defenders[d.type].reward;
     s.coins += reward;
+    s.earned += reward;
     s.kills += 1;
     s.events.push({ kind: 'defenderKilled', target: d.id, reward });
   }
@@ -201,7 +205,7 @@ function defendersAct(s: SimState, dtMs: number) {
     const buff = musicos
       .filter((m) => m.id !== d.id && distance(m.pos, d.pos) <= s.balance.defenders[m.type].rangeTiles)
       .reduce((max, m) => Math.max(max, s.balance.defenders[m.type].buffMultiplier as number), 1);
-    const damage = d.damage * buff;
+    const damage = d.damage * buff * (1 - s.balance.bus.armor);
     s.bus.hp -= damage;
     d.cooldownLeft = stats.cooldownMs;
     s.events.push({ kind: 'defenderShot', source: d.id, damage });

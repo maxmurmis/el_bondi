@@ -19,9 +19,9 @@ temas, explicar el porqué de cada propuesta y ofrecer el camino más simple.
 
 - Optimizar por: jugable > correcto > claro > lindo.
 - La lógica de juego vive en `frontend/src/game/` y no importa Phaser. Las escenas solo dibujan.
-- Los números de balance viven en `frontend/src/data/balance.json` y los mapas en
-  `frontend/src/data/levels.json`, nunca hardcodeados en la lógica.
-- Después de tocar `balance.json` o `levels.json`, correr `npm run balance` y `npm test`. Los
+- Los números viven en `frontend/src/data/`: `balance.json`, `levels.json` y
+  `progression.json`. Nunca hardcodeados en la lógica.
+- Después de tocar cualquier archivo de `data/`, correr `npm run balance` y `npm test`. Los
   tests de `autoplay.test.ts` cuidan la curva de dificultad: se cambian a propósito, nunca para
   apagar un rojo.
 - Con cada cambio de lógica de juego, sumar tests (Vitest).

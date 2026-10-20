@@ -15,8 +15,8 @@ números se prueban con cuadrados de colores.
 | Fase | Estado | Progreso |
 |---|---|---|
 | 0. Decisiones y setup | hecha (2026-10-19) | 100 % |
-| 1. Prototipo gris (core loop) | código hecho (2026-10-19), falta playtest | 90 % |
-| 2. Progresión y mejoras | pendiente | 0 % |
+| 1. Prototipo gris (core loop) | hecha (2026-10-19), Max la jugó | 100 % |
+| 2. Progresión y mejoras | código hecho (2026-10-19), falta playtest | 90 % |
 | 3. Arte y sonido | pendiente | 0 % |
 | 4. Backend y deploy | pendiente | 0 % |
 | 5. Pulido y playtest | pendiente | 0 % |
@@ -63,18 +63,24 @@ Hecho el 2026-10-19:
   acciones. Los tests de `autoplay.test.ts` fallan si un cambio rompe la curva.
 - ✅ Menú con armado del mazo y selección de nivel. Partida con HUD, mazo, flechas de
   bifurcación, modo debug, x2 y pausa.
-- ⏳ Playtest con 3 personas.
+- ✅ Max la jugó y le gustó. Playtest con más personas: pendiente.
 
 ## Fase 2 — Progresión y mejoras
 
-- Progresión entre partidas: desbloquear y subir de nivel acciones, y mejorar el ómnibus
-  (vida, blindaje, ataque básico).
-- ✅ Pantalla de armado del mazo de 4 (adelantada a la Fase 1).
-- Desbloqueo de niveles en orden (en la Fase 1 están todos abiertos para probar).
-- Coeficientes acción × defensor: se ajustan en playtest.
-Los coeficientes viven en `frontend/src/data/balance.json` (fuente de verdad).
+Objetivo: que haya un motivo para volver a jugar. Entre partidas, el jugador cobra y mejora.
 
-- Persistencia local primero (localStorage). El backend llega en la Fase 4.
+- ✅ Monedero entre partidas en **dólares blue** (US$). Ganar paga lo ganado en la partida;
+  perder paga la mitad. La primera victoria de cada nivel paga un bonus único.
+- ✅ Taller del bondi: 3 mejoras del bondi (vida, blindaje, ataque básico; 5 niveles cada una)
+  y niveles de acciones (hasta nivel 5: más efecto, menos costo, menos recarga).
+- ✅ 4 acciones de arranque; cortar la luz y el presidente de la FIFA se desbloquean en el taller.
+- ✅ Niveles en orden: el nivel N se abre al ganar el N−1.
+- ✅ Guardado local (localStorage), tolerante a datos corruptos o bloqueados.
+- ✅ Todo en datos: `frontend/src/data/progression.json`.
+- ✅ Balance medido con perfiles de cuenta (nuevo, medio, máximo) y con una campaña simulada:
+  el bot pasa el nivel 1 en la partida 1, el 2 cerca de la 4 y el 3 cerca de la 14. Un humano
+  que elige bien las ramas tendría que tardar menos. Lo cuidan los tests de `autoplay.test.ts`.
+- ⏳ Playtest: ¿la campaña se siente corta, larga o justa?
 
 ## Fase 3 — Arte y sonido
 
