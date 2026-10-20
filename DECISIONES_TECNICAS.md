@@ -16,10 +16,17 @@ Las preguntas todavía abiertas están en [`DECISIONES.md`](DECISIONES.md).
 ## Mecánica central (D2, D3)
 
 - **El jugador no controla el ómnibus.** El ómnibus avanza solo por el camino.
-- **El ómnibus no dispara.** El jugador juega comprando **acciones** con monedas.
+- **Ataque básico gratis (D15)**: el ómnibus tiene un ataque automático débil, que alcanza para
+  derrotar a los primeros barras. Es la única fuente de las primeras monedas.
+- El resto del juego es comprar **acciones** con monedas.
 - **Moneda**: el jugador gana monedas por cada enemigo derrotado.
 - **Acciones**: el jugador elige la acción; el juego la ejecuta. Algunas acciones arrojan
   objetos o disparan, pero el jugador no apunta.
+- **Mazo de 4 (D17)**: antes de salir, el jugador elige 4 acciones de las desbloqueadas.
+- **Costo + recarga (D18)**: cada acción cuesta monedas y, después de usarla, tiene un tiempo
+  de recarga.
+- **Progresión entre partidas (D16)**: se mejoran las dos cosas. Las acciones se desbloquean y
+  suben de nivel (más efecto, menos costo). El ómnibus sube vida, blindaje y su ataque básico.
 - **Coeficiente de efectividad**: cada acción tiene un coeficiente contra cada tipo de
   defensor. La tabla vive en `data/balance.json`.
 

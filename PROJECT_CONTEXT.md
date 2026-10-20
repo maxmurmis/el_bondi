@@ -25,7 +25,7 @@ La ambientación es el fútbol argentino.
 
 - **Victoria**: el ómnibus llega al final de la calle con vida > 0.
 - **Derrota**: la vida del ómnibus llega a 0.
-- **Mecánica**: el ómnibus avanza solo y no dispara. El jugador gana monedas por cada enemigo
+- **Mecánica**: el ómnibus avanza solo y tiene un ataque básico débil. El jugador gana monedas por cada enemigo
   derrotado y las gasta en acciones (bajar hinchas del bondi, coimear al comisario, cortar la
   luz…). Cada acción tiene un coeficiente de efectividad contra cada tipo de defensor.
 
@@ -45,5 +45,5 @@ arte 3D. Por eso el plan evita el modelado 3D: los assets son sprites 2D con loo
 
 - [`plan.md`](plan.md): plan por fases del MVP.
 - [`DECISIONES.md`](DECISIONES.md): preguntas abiertas para Max, ordenadas por cuánto bloquean.
-- [`DECISIONES_TECNICAS.md`](DECISIONES_TECNICAS.md): decisiones ya tomadas (vacío hasta cerrar las preguntas).
+- [`DECISIONES_TECNICAS.md`](DECISIONES_TECNICAS.md): decisiones ya tomadas.
 - [`referencias/`](referencias/): imágenes de referencia para sprites y level design.

@@ -13,7 +13,7 @@ números se prueban con cuadrados de colores.
 
 | Fase | Estado | Progreso |
 |---|---|---|
-| 0. Decisiones y setup | en curso | 60 % |
+| 0. Decisiones y setup | en curso | 80 % |
 | 1. Prototipo gris (core loop) | pendiente | 0 % |
 | 2. Progresión y mejoras | pendiente | 0 % |
 | 3. Arte y sonido | pendiente | 0 % |
@@ -22,8 +22,7 @@ números se prueban con cuadrados de colores.
 
 ## Fase 0 — Decisiones y setup
 
-- Decisiones D1–D11 y D13 cerradas el 2026-10-19 (ver `DECISIONES_TECNICAS.md`).
-- Cerrar D15–D18 de `DECISIONES.md` (economía y mazo de acciones).
+- Decisiones D1–D11, D13 y D15–D18 cerradas el 2026-10-19 (ver `DECISIONES_TECNICAS.md`).
 - Crear el repo git, el scaffold Vite + Phaser + TypeScript y el lint.
 - Escribir `DECISIONES_TECNICAS.md` con lo que se decidió.
 
@@ -35,7 +34,8 @@ Objetivo: una partida completa de 2–3 minutos, con rectángulos en vez de spri
 - El ómnibus avanza solo. El jugador no lo maneja.
 - Defensores fijos al costado del camino, con rango, cadencia, daño y vida.
 - Barra de acciones: el jugador compra una acción con monedas y el juego la ejecuta.
-- Monedas por enemigo derrotado (y presupuesto inicial según D15).
+- Ataque básico gratis del ómnibus y monedas por enemigo derrotado.
+- Mazo de 4 acciones, cada una con costo y recarga.
 - Coeficiente de efectividad acción × defensor.
 - Vida del ómnibus, condición de victoria y de derrota.
 - Datos de balance en **un archivo JSON** (`data/balance.json`), no en el código. Así se ajusta
@@ -46,8 +46,9 @@ Criterio de salida: 3 personas juegan 5 partidas cada una y quieren jugar una m�
 
 ## Fase 2 — Progresión y mejoras
 
-- Progresión entre partidas según D16 (desbloquear y subir de nivel acciones).
-- Mazo de acciones según D17 y recargas según D18.
+- Progresión entre partidas: desbloquear y subir de nivel acciones, y mejorar el ómnibus
+  (vida, blindaje, ataque básico).
+- Pantalla de armado del mazo de 4.
 - Coeficientes iniciales acción × defensor (borrador, se ajustan en playtest):
 
 | Acción | Barra | Líder | Sindicalista | Musicalizador |
