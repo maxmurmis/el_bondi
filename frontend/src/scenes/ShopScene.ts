@@ -35,8 +35,17 @@ export class ShopScene extends Phaser.Scene {
     this.draw();
   }
 
+  /**
+   * Rebuild the screen on the next frame, so the clicked button is not destroyed while it is
+   * still handling the click.
+   */
+  private redraw(flash?: string) {
+    this.time.delayedCall(0, () => this.draw(flash));
+  }
+
   private draw(flash?: string) {
-    this.children.removeAll(true);
+    // removeAll() only detaches: the old buttons would stay alive, invisible and clickable.
+    for (const o of [...this.children.list]) o.destroy();
     const p = getProgress(this);
     const cur = progression.currency;
     const w = this.scale.width;
@@ -50,7 +59,7 @@ export class ShopScene extends Phaser.Scene {
     BUS_UPGRADE_IDS.forEach((id, i) => {
       const up = progression.busUpgrades[id];
       const y = 160 + i * 64;
-      this.row(y, up.name, up.description, p.busLevels[id], up.costs.length, nextBusCost(p, id), p, () => buyBusUpgrade(p, id));
+      this.row(y, up.name, up.description, p.busLevels[id], up.costs.length, nextBusCost(p, id), p, (now) => buyBusUpgrade(now, id));
     });
 
     this.add.text(80, 360, 'Acciones', { fontFamily: FONT, fontSize: '22px', color: COLORS.text });
@@ -61,9 +70,9 @@ export class ShopScene extends Phaser.Scene {
       const unlocked = p.unlockedActions.includes(id);
       const desc = `+${Math.round(au.powerPerLevel * 100)} % de efecto, −${Math.round(au.costReductionPerLevel * 100)} % de costo por nivel`;
       if (unlocked) {
-        this.row(y, a.name, desc, p.actionLevels[id], au.maxLevel, nextActionCost(p, id), p, () => buyActionLevel(p, id), 1, true);
+        this.row(y, a.name, desc, p.actionLevels[id], au.maxLevel, nextActionCost(p, id), p, (now) => buyActionLevel(now, id), 1, true);
       } else {
-        this.row(y, `🔒 ${a.name}`, 'Bloqueada: desbloqueala para usarla en el mazo', 0, 0, progression.unlockCosts[id], p, () => unlockAction(p, id), 0, true, 'Desbloquear');
+        this.row(y, `🔒 ${a.name}`, 'Bloqueada: desbloqueala para usarla en el mazo', 0, 0, progression.unlockCosts[id], p, (now) => unlockAction(now, id), 0, true, 'Desbloquear');
       }
     });
 
@@ -78,7 +87,8 @@ export class ShopScene extends Phaser.Scene {
     maxLevel: number,
     cost: number | null,
     p: Progress,
-    buy: () => { progress: Progress; result: PurchaseResult },
+    /** Receives the progress at click time, never the one captured when the row was drawn. */
+    buy: (now: Progress) => { progress: Progress; result: PurchaseResult },
     minLevel = 0,
     compact = false,
     verb = 'Mejorar',
@@ -100,9 +110,9 @@ export class ShopScene extends Phaser.Scene {
       compact ? 38 : 44,
       label,
       () => {
-        const { progress, result } = buy();
+        const { progress, result } = buy(getProgress(this));
         if (result === 'ok') setProgress(this, progress);
-        this.draw(RESULT_TEXT[result]);
+        this.redraw(RESULT_TEXT[result]);
       },
       { enabled: cost !== null && p.pesos >= cost, fontSize: 14 },
     );

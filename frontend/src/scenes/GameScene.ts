@@ -11,6 +11,7 @@ import { playActionFx } from './actionFx';
 import { drawHouse, drawLamp, drawStadium, hasTexture, sprite } from './draw';
 import { getProgress, setProgress } from './store';
 import { COLORS, DEFENDER_LOOK, DEPTH, FONT } from './theme';
+import { muteButton } from './muteButton';
 import { money } from './ui';
 
 interface GameData {
@@ -158,10 +159,6 @@ export class GameScene extends Phaser.Scene {
     g.destroy();
     const exit = this.toScreen(nodePoint(this.level, this.level.exit));
     this.add.circle(exit.x, exit.y, 16, 0x2e7d32).setDepth(DEPTH.world + exit.y - 1);
-    this.add
-      .text(exit.x, exit.y - 34, 'LLEGADA', { fontFamily: FONT, fontSize: '16px', color: '#ffffff', fontStyle: 'bold', stroke: '#1b5e20', strokeThickness: 5 })
-      .setOrigin(0.5)
-      .setDepth(DEPTH.overlay);
   }
 
   private drawDecor() {
@@ -189,10 +186,11 @@ export class GameScene extends Phaser.Scene {
     this.hud = this.add.text(16, 10, '', { fontFamily: FONT, fontSize: '16px', color: COLORS.text }).setScrollFactor(0).setDepth(D + 1);
     this.hpBar = this.add.graphics().setScrollFactor(0).setDepth(D + 1);
     this.add
-      .text(w - 16, 12, '1-4 acciones · D debug · F x2 · P pausa · R reiniciar · Esc mapa', { fontFamily: FONT, fontSize: '13px', color: COLORS.muted })
+      .text(w - 64, 12, '1-4 acciones · S música · D debug · F x2 · P pausa · R reiniciar · Esc mapa', { fontFamily: FONT, fontSize: '13px', color: COLORS.muted })
       .setOrigin(1, 0)
       .setScrollFactor(0)
       .setDepth(D + 1);
+    muteButton(this, w - 32, 32);
     this.forkHint = this.add
       .text(w / 2, 80, '', { fontFamily: FONT, fontSize: '16px', color: COLORS.gold, backgroundColor: '#000000aa', padding: { x: 10, y: 6 } })
       .setOrigin(0.5, 0)
@@ -282,8 +280,6 @@ export class GameScene extends Phaser.Scene {
           targets: e.targets.map((id) => this.toScreen(s.defenders[id].pos)),
           delayMs: e.delayMs / this.speed,
         });
-      } else if (e.kind === 'forkTaken' && e.random) {
-        this.floatText(s.bus.pos, '¡Al azar!', COLORS.gold, 20);
       }
     }
   }

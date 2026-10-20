@@ -15,8 +15,14 @@ export class OptionsScene extends Phaser.Scene {
     this.draw();
   }
 
+  /** Rebuild on the next frame, never inside a click handler (see ShopScene.redraw). */
+  private redraw() {
+    this.time.delayedCall(0, () => this.draw());
+  }
+
   private draw() {
-    this.children.removeAll(true);
+    // removeAll() only detaches: the old buttons would stay alive, invisible and clickable.
+    for (const o of [...this.children.list]) o.destroy();
     const w = this.scale.width;
     const s = getSettings(this);
     this.add.text(w / 2, 80, 'Opciones', { fontFamily: FONT, fontSize: '48px', color: COLORS.text, fontStyle: 'bold' }).setOrigin(0.5);
@@ -32,7 +38,7 @@ export class OptionsScene extends Phaser.Scene {
     const setFromPointer = (px: number) => {
       const v = Math.round(Math.min(1, Math.max(0, (px - barX) / barW)) * 20) / 20;
       setSettings(this, { ...getSettings(this), volume: v });
-      this.draw();
+      this.redraw();
     };
     bar.on('pointerdown', (ptr: Phaser.Input.Pointer) => setFromPointer(ptr.x));
     button(this, barX - 70, 196, 50, 36, '−', () => setFromPointer(barX + barW * (s.volume - 0.1)), { fontSize: 22 });
@@ -42,7 +48,7 @@ export class OptionsScene extends Phaser.Scene {
     button(this, 480, 290, 200, 48, s.musicOn ? '🔊 Prendida' : '🔇 Apagada', () => {
       music.unlock();
       setSettings(this, { ...getSettings(this), musicOn: !getSettings(this).musicOn });
-      this.draw();
+      this.redraw();
     }, { fill: s.musicOn ? 0x2e7d32 : 0x2b303b, fontSize: 18 });
 
     button(this, 80, 640, 200, 44, '← Volver (Esc)', () => this.scene.start('menu'));
