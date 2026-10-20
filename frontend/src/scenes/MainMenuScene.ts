@@ -27,14 +27,14 @@ export class MainMenuScene extends Phaser.Scene {
       this.add.text(w / 2, 200, 'con vos a todas partes', { fontFamily: FONT, fontSize: '26px', color: '#ffffff', fontStyle: 'italic', stroke: '#000', strokeThickness: 5 }).setOrigin(0.5);
     }
     const items: Array<[string, string]> = [
-      ['Jugar', 'deck'],
+      ['Jugar', 'barrio'],
       ['Opciones', 'options'],
       ['Logros', 'achievements'],
     ];
     items.forEach(([label, scene], i) => {
       button(this, w / 2 - 160, 280 + i * 84, 320, 64, label, () => this.scene.start(scene), { fill: i === 0 ? 0xc62828 : 0x2b303b, fontSize: 26 });
     });
-    this.input.keyboard?.on('keydown-ENTER', () => this.scene.start('deck'));
+    this.input.keyboard?.on('keydown-ENTER', () => this.scene.start('barrio'));
     this.add.text(w / 2, 540, 'La música arranca con el primer click', { fontFamily: FONT, fontSize: '13px', color: COLORS.text }).setOrigin(0.5).setAlpha(0.8);
   }
 }

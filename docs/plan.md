@@ -19,7 +19,7 @@ números se prueban con cuadrados de colores.
 | 2. Progresión y mejoras | hecha (2026-10-19) | 100 % |
 | 2b. Defensores vivos y menú nuevo | hecha (2026-10-19) | 100 % |
 | 2c. Animaciones de acciones y festejo | hecha (2026-10-19) | 100 % |
-| 3. Arte y sonido | en curso: prompts listos, falta generar el arte | 30 % |
+| 3. Arte y sonido | en curso: 26 assets integrados; faltan 6 sprites de animación, 4 íconos de barrio y la música | 80 % |
 | 4. Backend y deploy | pendiente | 0 % |
 | 5. Pulido y playtest | pendiente | 0 % |
 
@@ -119,9 +119,8 @@ sprites generados por ChatGPT.
   [`docs/arte/PROMPTS_GPT.md`](arte/PROMPTS_GPT.md).
 - ✅ Placeholders mejorados mientras tanto: casas de Caminito, faroles, estadio, baldosas y
   mapa del barrio dibujados por código.
-- ⏳ Max genera el arte con ChatGPT y lo copia en `frontend/src/assets/`.
-- ⏳ Ajuste fino con el arte real: escalas en pantalla (`display` en `assetSpecs.ts`) y los
-  puntos del mapa (`map` en `levels.json`).
+- ✅ 25 assets pixel art generados con ImageGen e integrados en `frontend/src/assets/`; dirección aprobada por Max el 2026-10-20.
+- ✅ Escala del micro, posiciones de las tres plazoletas y render nearest-neighbor ajustados con revisión visual en navegador. Pisos simplificados para conservar legibilidad.
 - ⏳ Música real (Suno o Udio) y efectos de sonido: bombo, bocina, impactos.
 
 ## Fase 4 — Backend y deploy

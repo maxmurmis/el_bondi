@@ -71,18 +71,25 @@ Catálogo inicial de acciones (lista de Max; nombres y efectos se ajustan en pla
   Los objetivos se fijan al usarla. Si un objetivo muere antes, se saltea.
 - La animación de cada acción (`frontend/src/scenes/actionFx.ts`) llega justo a ese tiempo.
   No hay texto con el nombre de la acción: se entiende por la animación.
+- Cada animación usa los sprites `fx_*` de `assetSpecs.ts` si existen (hincha, camioneta,
+  martillo, sobre, comisario, crack, pelota) y una forma si faltan. Al usar cualquier acción,
+  su ícono del mazo salta sobre el bondi.
 - Al ganar un nivel aparece confeti con los colores de River y un cartel con una frase icónica
   al azar de `frontend/src/data/frases.json`.
 
 ## Pantallas y flujo
 
 ```
-menú ─┬─ Jugar ─────▶ mazo ─▶ mapa del barrio ─┬─▶ partida ─▶ fin ─▶ mapa
-      │                                         └─▶ taller ─▶ mapa
+menú ─┬─ Jugar ─────▶ barrio ─▶ mazo ─▶ mapa del barrio ─┬─▶ partida ─▶ fin ─▶ mapa
+      │                                                   └─▶ taller ─▶ mapa
       ├─ Opciones ──▶ volumen · música on/off
       └─ Logros ────▶ (por definir, D21)
 ```
 
+- «Elegí el barrio a atravesar» (2026-10-20): La Boca, River, Arroyito y Avellaneda, en
+  `frontend/src/data/barrios.json`. Solo La Boca está abierta; las otras dicen «Próximamente».
+  Cada ícono es un disco con los colores del club local y el bondi del clásico rival. En
+  Avellaneda el local es Independiente y el bondi es de Racing (elección provisoria).
 - Opciones se guarda aparte de la cuenta, en la clave `el_bondi_settings` del navegador.
 - Música: cumbia sintetizada con Web Audio (`frontend/src/audio/cumbia.ts`), a 96 BPM, en loop.
   Los navegadores solo dejan sonar audio después de un click o una tecla: arranca ahí.
@@ -93,6 +100,10 @@ menú ─┬─ Jugar ─────▶ mazo ─▶ mapa del barrio ─┬─�
   pantalla de cada imagen. Los archivos van en `frontend/src/assets/`.
 - Si un archivo falta, el juego dibuja la forma provisoria. Si existe, lo usa. No hace falta
   tocar código para sumar arte.
+- La pantalla de juego no tiene vacío: el suelo cubre todo el mundo, no solo la grilla. Fuera
+  de la grilla hay vereda, calles laterales cada 8 tiles y manzanas de casas.
+- Las casas ocupan un lote de 2×2 tiles, dejan una vereda entre ellas y la calle, y se
+  espejan para que la puerta mire a la calle. Su arte está en proyección 2:1 exacta.
 - El bondi tiene dos sprites (hacia abajo-derecha y hacia arriba-derecha) y el juego los espeja
   para las otras dos direcciones. Los defensores tienen uno y se espejan para mirar al bondi.
 
@@ -130,7 +141,13 @@ Los números viven en `frontend/src/data/progression.json`.
 
 - **Parodia reconocible**: colores y guiños claros, sin escudos, sin sponsors y sin caras
   reales identificables.
-- **Estilo**: 2D isométrico con sprites pre-renderizados, como el Clash of Clans original.
+- **Estilo aprobado (2026-10-20)**: pixel art arcade 2D, perspectiva isométrica 2:1,
+  proporciones adultas y paleta contenida. Caminito comparte lenguaje visual en el nivel y
+  en el mapa; referencias de fondos: Los Simpsons Arcade y Street Fighter. Simplicidad
+  retro de NES/PS1, sin personajes cúbicos ni cabezones. Render con nearest-neighbor.
+- **Micro**: rojo y blanco, dos vistas con seis hinchas de pie sobre el techo y banderas.
+- **Pack de arte**: 25 PNG completos en `frontend/src/assets/`, incluidos los pesos del
+  contrato vigente. Hoja aprobada: `docs/arte/estilo-pixel-arcade-v1.png`.
 - **Producción**: IA de imágenes + limpieza manual.
 - **Tono**: humor apto para todo público, con referencias populares a Cha Cha Cha, Diego
   Capusotto, Tres Acordes, Marcelo Tinelli y Sin Codificar. Las referencias van por frases,

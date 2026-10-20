@@ -15,6 +15,11 @@ Antes de tocar código, leer:
 Max sabe de backend e infraestructura. No sabe de diseño de juegos ni de arte 3D. En esos dos
 temas, explicar el porqué de cada propuesta y ofrecer el camino más simple.
 
+## Ramas
+
+- Todo cambio va a `develop`. Nunca se commitea directo a `main`: `main` es lo que se deploya.
+- `main` recibe cambios solo por un merge desde `develop`, y solo cuando Max lo pide.
+
 ## Reglas de trabajo
 
 - Optimizar por: jugable > correcto > claro > lindo.

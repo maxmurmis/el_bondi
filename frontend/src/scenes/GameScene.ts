@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { greedyTurn } from '../game/autoplay';
 import { balance } from '../game/balance';
-import { decorations, isStreet } from '../game/decor';
+import { decorations, GROUND_MARGIN, isAlley, isStreet } from '../game/decor';
 import { gridToScreen, TILE_H, TILE_W } from '../game/iso';
 import { levels, nodePoint, outgoing, type LevelDef, type Point } from '../game/levels';
 import { applyRunResult, applyUpgrades, isLevelUnlocked, progression } from '../game/progression';
@@ -95,7 +95,7 @@ export class GameScene extends Phaser.Scene {
     const worldW = (cols + rows) * (TILE_W / 2) + 400;
     const worldH = (cols + rows) * (TILE_H / 2) + 500;
     this.cameras.main.setBounds(0, 0, worldW, worldH);
-    this.cameras.main.setBackgroundColor(0x7cb342);
+    this.cameras.main.setBackgroundColor(0xb9ab8f);
 
     this.drawGround(worldW, worldH);
     this.drawDecor();
@@ -128,16 +128,20 @@ export class GameScene extends Phaser.Scene {
     this.render();
   }
 
+  /** Tile the whole world rectangle, not only the level grid: past the grid it is sidewalk and side streets. */
   private drawGround(worldW: number, worldH: number) {
     const rt = this.add.renderTexture(0, 0, worldW, worldH).setOrigin(0).setDepth(DEPTH.ground);
     const useTiles = hasTexture(this, 'suelo_1') && hasTexture(this, 'calle');
     const g = this.make.graphics({}, false);
-    for (let c = 0; c < this.level.cols; c++) {
-      for (let r = 0; r < this.level.rows; r++) {
+    const M = GROUND_MARGIN;
+    for (let c = -M; c < this.level.cols + M; c++) {
+      for (let r = -M; r < this.level.rows + M; r++) {
         const { x, y } = this.toScreen({ x: c, y: r });
-        const street = isStreet(this.level, c, r);
+        if (x < -TILE_W || y < -TILE_H || x > worldW + TILE_W || y > worldH + TILE_H) continue;
+        const inGrid = c >= 0 && r >= 0 && c < this.level.cols && r < this.level.rows;
+        const street = inGrid ? isStreet(this.level, c, r) : isAlley(this.level, c, r);
         if (useTiles) {
-          const key = street ? 'calle' : (c * 7 + r * 13) % 5 === 0 && hasTexture(this, 'suelo_2') ? 'suelo_2' : 'suelo_1';
+          const key = street ? 'calle' : (((c * 7 + r * 13) % 5) + 5) % 5 === 0 && hasTexture(this, 'suelo_2') ? 'suelo_2' : 'suelo_1';
           const img = this.make.image({ key, add: false }).setScale(TILE_W / 256);
           rt.draw(img, x, y);
           img.destroy();
@@ -161,19 +165,22 @@ export class GameScene extends Phaser.Scene {
     this.add.circle(exit.x, exit.y, 16, 0x2e7d32).setDepth(DEPTH.world + exit.y - 1);
   }
 
+  /** A house stands on its 2×2 lot, anchored at the lot's front corner and sorted by the lot center. */
   private drawDecor() {
     decorations(this.level).forEach((d, i) => {
       const { x, y } = this.toScreen({ x: d.col, y: d.row });
       const depth = DEPTH.world + y;
+      const house = d.kind.startsWith('casa');
       const tall = d.kind !== 'farol';
+      const foot = house ? this.toScreen({ x: d.col + 1, y: d.row + 1 }) : { x, y: y + TILE_H / 2 };
       if (hasTexture(this, d.kind)) {
-        this.decor.push({ obj: sprite(this, d.kind, x, y + TILE_H / 2).setDepth(depth), x, y, tall });
+        this.decor.push({ obj: sprite(this, d.kind, foot.x, foot.y).setFlipX(!!d.flip).setDepth(depth), x, y, tall });
         return;
       }
       const g = this.add.graphics().setDepth(depth);
       if (d.kind === 'farol') drawLamp(g, x, y);
       else if (d.kind === 'bombonera') drawStadium(g, x, y);
-      else drawHouse(g, x, y + TILE_H / 2, i * 3 + d.col);
+      else drawHouse(g, x, foot.y, i * 3 + Math.floor(d.col));
       this.decor.push({ obj: g, x, y, tall });
     });
   }
@@ -389,7 +396,7 @@ export class GameScene extends Phaser.Scene {
     const actors = [busScreen, ...this.sim.defenders.filter((d) => d.revealed && d.alive).map((d) => this.toScreen(d.pos))];
     for (const d of this.decor) {
       if (!d.tall) continue;
-      const hides = actors.some((a) => d.y > a.y && d.y - a.y < 140 && Math.abs(d.x - a.x) < 70);
+      const hides = actors.some((a) => d.y > a.y && d.y - a.y < 170 && Math.abs(d.x - a.x) < 85);
       d.obj.setAlpha(hides ? 0.35 : 1);
     }
   }
