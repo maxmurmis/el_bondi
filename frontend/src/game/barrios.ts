@@ -5,13 +5,10 @@ export interface Barrio {
   id: string;
   nombre: string;
   cancha: string;
-  /** Club that defends the neighborhood. */
+  /** Club that defends the neighborhood. The bus is the player's team (see team.ts). */
   local: string;
-  /** Club of the bus: the classic rival of `local`. */
-  visitante: string;
   /** [main, accent] colors as #rrggbb. */
   colorLocal: [string, string];
-  colorBondi: [string, string];
   abierto: boolean;
 }
 

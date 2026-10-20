@@ -33,9 +33,6 @@ export const ASSET_SPECS: AssetSpec[] = [
   { key: 'logo', file: 'ui/logo.png', width: 1200, height: 400, transparent: true, description: 'Logo "El Bondi" con el subtítulo "con vos a todas partes"' },
   { key: 'mapa_barrio', file: 'ui/mapa_barrio.png', width: 1280, height: 720, transparent: false, description: 'Mapa ilustrado de La Boca para elegir nivel' },
   { key: 'fondo_menu', file: 'ui/fondo_menu.png', width: 1280, height: 720, transparent: false, description: 'Fondo del menú principal' },
-  ...['la_boca', 'river', 'arroyito', 'avellaneda'].map(
-    (id): AssetSpec => ({ key: `barrio_${id}`, file: `ui/barrio_${id}.png`, width: 512, height: 512, transparent: true, description: `Ícono del barrio ${id}: el bondi del clásico rival entrando al barrio` }),
-  ),
   { key: 'pesos', file: 'ui/pesos.png', width: 128, height: 128, transparent: true, display: 28, description: 'Ícono de la plata: billetes de pesos' },
 
   { key: 'bondi_se', file: 'bondi/bondi_se.png', width: 768, height: 576, transparent: true, display: 96, description: 'Ómnibus mirando abajo-derecha (sureste)' },

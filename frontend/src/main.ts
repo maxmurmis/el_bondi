@@ -13,7 +13,7 @@ import { COLORS } from './scenes/theme';
 
 /*
  * Scene flow:
- *   preload ─▶ menu ─┬─ Jugar ───▶ barrio ─▶ deck ─▶ map ─┬─▶ game ─▶ (end) ─▶ map
+ *   preload ─▶ menu ─┬─ Jugar ───▶ equipo y barrio ─▶ deck ─▶ map ─┬─▶ game ─▶ (end) ─▶ map
  *                    │                                    └─▶ shop ─▶ map
  *                    ├─ Opciones ─▶ options
  *                    └─ Logros ───▶ achievements
@@ -25,6 +25,8 @@ const game = new Phaser.Game({
   height: 720,
   backgroundColor: COLORS.background,
   pixelArt: true,
+  // DOM elements over the canvas: the team-name field of the barrio screen.
+  dom: { createContainer: true },
   roundPixels: true,
   scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
   scene: [PreloadScene, MainMenuScene, BarrioScene, OptionsScene, AchievementsScene, DeckScene, MapScene, ShopScene, GameScene],

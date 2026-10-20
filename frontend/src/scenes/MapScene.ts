@@ -2,7 +2,8 @@ import Phaser from 'phaser';
 import { levels } from '../game/levels';
 import { isLevelUnlocked, progression } from '../game/progression';
 import { drawHouse, drawMiniBus, drawStadium, hasTexture, sprite } from './draw';
-import { getProgress } from './store';
+import { getProgress, getTeam } from './store';
+import { teamTexture } from './teamPaint';
 import { COLORS, FONT } from './theme';
 import { muteButton } from './muteButton';
 import { button, money } from './ui';
@@ -47,7 +48,8 @@ export class MapScene extends Phaser.Scene {
     this.bus = this.add.container(0, 0);
     if (hasTexture(this, 'bondi_se')) {
       const img = sprite(this, 'bondi_se', 0, 0);
-      img.setScale(80 / img.height);
+      img.setTexture(teamTexture(this, 'bondi_se', getTeam(this).colores) ?? 'bondi_se');
+      img.setScale(80 / img.frame.height);
       this.bus.add(img);
     } else {
       const g = this.add.graphics();

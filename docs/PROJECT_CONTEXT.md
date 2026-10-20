@@ -11,7 +11,8 @@ La ambientación es el fútbol argentino.
 
 ## El MVP
 
-- **Vehículo**: el ómnibus de River Plate (referencia: `../referencias/sprites/omnibus-river.png`).
+- **Vehículo**: el ómnibus del equipo del jugador, con el nombre y los dos colores que elige
+  (por defecto rojo y blanco; referencia: `../referencias/sprites/omnibus-river.png`).
 - **Niveles**: 3, todos en La Boca (referencias: `referencias/nivel/`). Cada nivel suma
   defensores nuevos y más difíciles, y un camino más largo y con más bifurcaciones:
   1. Caminito · 2. Del Valle Iberlucea · 3. La Bombonera.

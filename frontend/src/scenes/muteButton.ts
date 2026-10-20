@@ -15,6 +15,7 @@ export function muteButton(scene: Phaser.Scene, x: number, y: number) {
   };
   paint();
   bg.setInteractive({ useHandCursor: true }).on('pointerdown', toggle);
-  scene.input.keyboard?.on('keydown-S', toggle);
+  // S toggles too, except while typing in a text field.
+  scene.input.keyboard?.on('keydown-S', (e: KeyboardEvent) => (e.target instanceof HTMLInputElement ? undefined : toggle()));
   return bg;
 }

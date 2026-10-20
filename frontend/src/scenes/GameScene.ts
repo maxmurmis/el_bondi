@@ -9,7 +9,8 @@ import { actionTargets, chooseBranch, createSim, drainEvents, nextFork, step, us
 import { pickFrase } from '../game/frases';
 import { playActionFx } from './actionFx';
 import { drawHouse, drawLamp, drawStadium, hasTexture, sprite } from './draw';
-import { getProgress, setProgress } from './store';
+import { getProgress, getTeam, setProgress } from './store';
+import { teamTexture } from './teamPaint';
 import { COLORS, DEFENDER_LOOK, DEPTH, FONT } from './theme';
 import { muteButton } from './muteButton';
 import { money } from './ui';
@@ -47,6 +48,9 @@ export class GameScene extends Phaser.Scene {
   private overlay!: Phaser.GameObjects.Graphics;
   private bus!: Phaser.GameObjects.Container;
   private busSprite: Phaser.GameObjects.Image | null = null;
+  /** Bus textures repainted in the team colors, by direction. */
+  private busKeys: Record<'bondi_se' | 'bondi_ne', string> = { bondi_se: 'bondi_se', bondi_ne: 'bondi_ne' };
+  private busDisplay = 0;
   private defenderSprites: Array<Phaser.GameObjects.Image | null> = [];
   private decor: Array<{ obj: Phaser.GameObjects.Image | Phaser.GameObjects.Graphics; x: number; y: number; tall: boolean }> = [];
   private hud!: Phaser.GameObjects.Text;
@@ -113,12 +117,17 @@ export class GameScene extends Phaser.Scene {
     });
 
     this.bus = this.add.container(0, 0);
+    const colores = getTeam(this).colores;
+    this.busKeys = { bondi_se: teamTexture(this, 'bondi_se', colores) ?? 'bondi_se', bondi_ne: teamTexture(this, 'bondi_ne', colores) ?? 'bondi_ne' };
     if (hasTexture(this, 'bondi_se')) {
       this.busSprite = sprite(this, 'bondi_se', 0, 6);
+      this.busDisplay = this.busSprite.displayHeight;
+      this.setBusTexture(this.busKeys.bondi_se);
       this.bus.add(this.busSprite);
     } else {
-      const body = this.add.rectangle(0, -12, 46, 22, COLORS.river).setStrokeStyle(2, 0xffffff);
-      const band = this.add.line(0, 0, -12, -22, 10, -1, 0xffffff).setLineWidth(4).setOrigin(0);
+      const [main, accent] = colores.map((c) => parseInt(c.slice(1), 16));
+      const body = this.add.rectangle(0, -12, 46, 22, main).setStrokeStyle(2, accent);
+      const band = this.add.line(0, 0, -12, -22, 10, -1, accent).setLineWidth(4).setOrigin(0);
       this.bus.add([body, band]);
     }
     this.cameras.main.startFollow(this.bus, true, 0.08, 0.08);
@@ -410,8 +419,16 @@ export class GameScene extends Phaser.Scene {
     // +col goes down-right on screen, +row down-left, -row up-right, -col up-left.
     const [key, flip] = dx > 0 ? ['bondi_se', false] : dy > 0 ? ['bondi_se', true] : dy < 0 ? ['bondi_ne', false] : ['bondi_ne', true];
     const spr = this.busSprite!;
-    if (hasTexture(this, key as string) && spr.texture.key !== key) spr.setTexture(key as string);
+    const team = this.busKeys[key as 'bondi_se' | 'bondi_ne'];
+    if (hasTexture(this, key as string) && spr.texture.key !== team) this.setBusTexture(team);
     spr.setFlipX(flip as boolean);
+  }
+
+  /** Swap the bus texture keeping its on-screen height: the team textures are smaller than the PNGs. */
+  private setBusTexture(key: string) {
+    const spr = this.busSprite!;
+    spr.setTexture(key);
+    spr.setScale(this.busDisplay / spr.frame.height);
   }
 
   private renderForkArrows() {
@@ -477,7 +494,7 @@ export class GameScene extends Phaser.Scene {
     }
   }
 
-  /** Victory: confetti in River colors and a pop-up with an iconic quote. */
+  /** Victory: confetti in the team colors and a pop-up with an iconic quote. */
   private celebrate(w: number, h: number) {
     if (!this.textures.exists('confeti')) {
       const g = this.make.graphics({}, false);
@@ -492,7 +509,7 @@ export class GameScene extends Phaser.Scene {
       gravityY: 120,
       lifespan: 4200,
       scale: { min: 0.8, max: 1.6 },
-      tint: [0xe53935, 0xffffff, 0xffd54f, 0xe53935, 0x74acdf],
+      tint: [...getTeam(this).colores.map((c) => parseInt(c.slice(1), 16)), 0xffd54f, parseInt(getTeam(this).colores[0].slice(1), 16), 0xffffff],
     };
     const rain = this.add
       .particles(0, -10, 'confeti', { ...config, x: { min: 0, max: w }, quantity: 3, frequency: 30 })

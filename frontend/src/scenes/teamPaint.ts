@@ -1,20 +1,20 @@
 import Phaser from 'phaser';
-import type { Barrio } from '../game/barrios';
 import { hasTexture } from './draw';
 
 /** Size of one art pixel in the bondi PNGs (the art is 128×96 upscaled ×6). */
-const ART_PX = 6;
+export const BONDI_ART_PX = 6;
 
 /**
- * Build the bondi sprite in the colors of the barrio's rival club, at native art resolution
- * (one texel per art pixel, so it scales up crisp by whole numbers). Red paint takes the main
- * color and the white stripe and flags take the accent, keeping the original shading.
- * Returns the texture key, or undefined when the source PNG is missing.
+ * Repaint a sprite in the team's colors and return the new texture key, or undefined when the
+ * source PNG is missing. Red paint takes the main color and white takes the accent, keeping the
+ * original shading. With `artPx` > 1 the texture keeps one texel per art pixel, so it scales up
+ * crisp by whole numbers.
  */
-export function rivalBondiTexture(scene: Phaser.Scene, barrio: Barrio, source = 'bondi_se'): string | undefined {
-  const key = `bondi_rival_${barrio.id}_${source}`;
+export function teamTexture(scene: Phaser.Scene, source: string, colores: [string, string], artPx = BONDI_ART_PX): string | undefined {
+  const key = `${source}__${colores[0].slice(1)}_${colores[1].slice(1)}`;
   if (scene.textures.exists(key)) return key;
   if (!hasTexture(scene, source)) return undefined;
+  const ART_PX = artPx;
 
   const img = scene.textures.get(source).getSourceImage() as HTMLImageElement;
   const full = document.createElement('canvas');
@@ -29,12 +29,13 @@ export function rivalBondiTexture(scene: Phaser.Scene, barrio: Barrio, source = 
   const tex = scene.textures.createCanvas(key, w, h)!;
   const ctx = tex.getContext();
   const out = ctx.createImageData(w, h);
-  const main = hexToHsl(barrio.colorBondi[0]);
-  const accent = hexToHsl(barrio.colorBondi[1]);
+  const main = hexToHsl(colores[0]);
+  const accent = hexToHsl(colores[1]);
 
   for (let y = 0; y < h; y++) {
     for (let x = 0; x < w; x++) {
-      const si = ((y * ART_PX + ART_PX / 2) * img.width + x * ART_PX + ART_PX / 2) * 4;
+      const half = Math.floor(ART_PX / 2);
+      const si = ((y * ART_PX + half) * img.width + x * ART_PX + half) * 4;
       const di = (y * w + x) * 4;
       let [r, g, b] = [src[si], src[si + 1], src[si + 2]];
       const a = src[si + 3];

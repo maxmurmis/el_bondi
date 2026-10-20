@@ -1,6 +1,8 @@
 import Phaser from 'phaser';
 import type { Point } from '../game/levels';
 import { hasTexture, sprite } from './draw';
+import { getTeam } from './store';
+import { teamTexture } from './teamPaint';
 import { DEPTH } from './theme';
 
 /*
@@ -146,7 +148,7 @@ const FX: Record<string, (ctx: FxContext) => void> = {
 
 /* ── building blocks ─────────────────────────────────────────────────────── */
 
-/** A River fan: big head, red-and-white shirt. */
+/** A fan: big head, shirt with a diagonal band. */
 function figura(scene: Phaser.Scene, x: number, y: number, shirt = 0xffffff, band = 0xe53935) {
   const c = scene.add.container(x, y).setDepth(D);
   c.add([
@@ -160,8 +162,13 @@ function figura(scene: Phaser.Scene, x: number, y: number, shirt = 0xffffff, ban
 
 /** A fan jumps off at `from`, runs hopping to `to` in `ms`, fights in a dust cloud, then fades. */
 function runHincha(scene: Phaser.Scene, from: Point, to: Point, ms: number, startDelay: number) {
-  const h = art(scene, 'fx_hincha', from.x, from.y, () => figura(scene, from.x, from.y));
-  if (h instanceof Phaser.GameObjects.Image) h.setFlipX(to.x < from.x);
+  const h = art(scene, 'fx_hincha', from.x, from.y, () => figura(scene, from.x, from.y, ...teamFigure(scene)));
+  if (h instanceof Phaser.GameObjects.Image) {
+    // The fan wears the team shirt.
+    const key = teamTexture(scene, 'fx_hincha', getTeam(scene).colores, 1);
+    if (key) h.setTexture(key);
+    h.setFlipX(to.x < from.x);
+  }
   h.setAlpha(0);
   scene.tweens.add({ targets: h, alpha: 1, delay: startDelay, duration: 80 });
   scene.tweens.add({ targets: h, x: to.x - 10, y: to.y, delay: startDelay, duration: Math.max(100, ms - startDelay), ease: 'Linear' });
@@ -275,6 +282,12 @@ function estrellas(scene: Phaser.Scene, x: number, y: number) {
   const s = scene.add.text(x, y, '★ ★ ★', { fontSize: '13px', color: '#ffeb3b', stroke: '#000', strokeThickness: 3 }).setOrigin(0.5).setDepth(D + 2);
   scene.tweens.add({ targets: s, angle: 360, duration: 900, repeat: 3 });
   scene.tweens.add({ targets: s, alpha: 0, delay: 3200, duration: 400, onComplete: () => s.destroy() });
+}
+
+/** [shirt, band] colors of the team, for the placeholder fan. */
+function teamFigure(scene: Phaser.Scene): [number, number] {
+  const [main, accent] = getTeam(scene).colores.map((c) => parseInt(c.slice(1), 16));
+  return [accent, main];
 }
 
 function around(c: Point, n: number, r: number): Point[] {

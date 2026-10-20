@@ -2,8 +2,9 @@ import type Phaser from 'phaser';
 import { music } from '../audio/cumbia';
 import { loadProgress, saveProgress, type Progress } from '../game/progression';
 import { loadSettings, saveSettings, type Settings } from '../game/settings';
+import { loadTeam, saveTeam, type Team } from '../game/team';
 
-/** Progress and settings live in the game registry while playing and in localStorage between sessions. */
+/** Progress, settings and the team live in the game registry while playing and in localStorage between sessions. */
 
 function storage(): Storage | undefined {
   try {
@@ -50,4 +51,18 @@ export function setSettings(scene: Phaser.Scene, s: Settings) {
   saveSettings(storage(), s);
   music.setVolume(s.volume);
   music.setEnabled(s.musicOn);
+}
+
+export function getTeam(scene: Phaser.Scene): Team {
+  let t = scene.registry.get('team') as Team | undefined;
+  if (!t) {
+    t = loadTeam(storage());
+    scene.registry.set('team', t);
+  }
+  return t;
+}
+
+export function setTeam(scene: Phaser.Scene, t: Team) {
+  scene.registry.set('team', t);
+  saveTeam(storage(), t);
 }

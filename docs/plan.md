@@ -2,7 +2,7 @@
 
 ## Resumen
 
-Construir un juego web jugable de 3 niveles en La Boca: el ómnibus de River atraviesa calles
+Construir un juego web jugable de 3 niveles en La Boca: el ómnibus del equipo del jugador atraviesa calles
 cada vez más largas e intrincadas bajo el ataque de defensores cada vez más difíciles, y entre
 partidas compra mejoras. Primero se valida que
 el juego es divertido con formas geométricas. Después se suman los sprites.
@@ -19,7 +19,7 @@ números se prueban con cuadrados de colores.
 | 2. Progresión y mejoras | hecha (2026-10-19) | 100 % |
 | 2b. Defensores vivos y menú nuevo | hecha (2026-10-19) | 100 % |
 | 2c. Animaciones de acciones y festejo | hecha (2026-10-19) | 100 % |
-| 3. Arte y sonido | en curso: 26 assets integrados; faltan 6 sprites de animación, 4 íconos de barrio y la música | 80 % |
+| 3. Arte y sonido | en curso: 26 assets integrados; faltan 6 sprites de animación y la música | 80 % |
 | 4. Backend y deploy | pendiente | 0 % |
 | 5. Pulido y playtest | pendiente | 0 % |
 

@@ -4,9 +4,10 @@
     "nombre": "La Boca",
     "cancha": "La Bombonera",
     "local": "Boca",
-    "visitante": "River",
-    "colorLocal": ["#0b2f8a", "#f2c200"],
-    "colorBondi": ["#e53935", "#ffffff"],
+    "colorLocal": [
+      "#0b2f8a",
+      "#f2c200"
+    ],
     "abierto": true
   },
   {
@@ -14,9 +15,10 @@
     "nombre": "River",
     "cancha": "El Monumental",
     "local": "River",
-    "visitante": "Boca",
-    "colorLocal": ["#ffffff", "#e53935"],
-    "colorBondi": ["#0b2f8a", "#f2c200"],
+    "colorLocal": [
+      "#ffffff",
+      "#e53935"
+    ],
     "abierto": false
   },
   {
@@ -24,9 +26,10 @@
     "nombre": "Arroyito",
     "cancha": "El Gigante de Arroyito",
     "local": "Rosario Central",
-    "visitante": "Newell's",
-    "colorLocal": ["#1565c0", "#fdd835"],
-    "colorBondi": ["#d32f2f", "#111111"],
+    "colorLocal": [
+      "#1565c0",
+      "#fdd835"
+    ],
     "abierto": false
   },
   {
@@ -34,9 +37,10 @@
     "nombre": "Avellaneda",
     "cancha": "La Doble Visera",
     "local": "Independiente",
-    "visitante": "Racing",
-    "colorLocal": ["#c62828", "#ffffff"],
-    "colorBondi": ["#74acdf", "#ffffff"],
+    "colorLocal": [
+      "#c62828",
+      "#ffffff"
+    ],
     "abierto": false
   }
 ]

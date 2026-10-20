@@ -1,7 +1,7 @@
 # El Bondi (con vos a todas partes)
 
 Juego web de **tower defense invertido** con ambientación futbolera argentina y estética de
-Clash of Clans. El jugador no pone las torres: acompaña al ómnibus de River Plate, que avanza
+Clash of Clans. El jugador no pone las torres: acompaña al ómnibus de su equipo (elige el nombre y los colores), que avanza
 solo por las calles de La Boca mientras las defensas de Boca Juniors lo atacan.
 
 Los defensores no se ven de antemano: aparecen a medida que el bondi avanza y se mueven
@@ -52,7 +52,8 @@ el_bondi/
         │   ├── levels.json      ← mapas: nodos, tramos, bifurcaciones y defensores
         │   ├── progression.json ← economía entre partidas: pagos, mejoras, desbloqueos
         │   ├── frases.json      ← frases icónicas que aparecen al ganar un nivel
-        │   └── barrios.json     ← barrios para elegir: club local, bondi rival, abierto o no
+        │   ├── barrios.json     ← barrios para elegir: club local, colores, abierto o no
+        │   └── equipo.json      ← equipo del jugador: nombre por defecto y paleta de colores
         ├── game/                ← lógica pura, sin Phaser (testeable y determinista)
         │   ├── sim.ts           ← la simulación: movimiento, ataques, acciones, resultado
         │   ├── levels.ts        ← carga y validación de niveles, rutas
@@ -63,6 +64,7 @@ el_bondi/
         │   ├── settings.ts      ← opciones del jugador: volumen y música
         │   ├── frases.ts        ← frases del cartel de victoria (datos en data/frases.json)
         │   ├── barrios.ts       ← barrios para elegir (datos en data/barrios.json)
+        │   ├── team.ts          ← equipo del jugador: nombre y colores, guardado aparte
         │   ├── decor.ts         ← casas en lotes de 2×2, faroles y calles laterales fuera de la grilla
         │   ├── iso.ts           ← proyección isométrica
         │   ├── rng.ts           ← azar con semilla
@@ -70,7 +72,8 @@ el_bondi/
         └── scenes/              ← dibujo e input con Phaser
             ├── PreloadScene.ts  ← carga el arte, aplica opciones y atajos de URL
             ├── MainMenuScene.ts ← menú: Jugar · Opciones · Logros
-            ├── BarrioScene.ts   ← elegir el barrio a atravesar
+            ├── BarrioScene.ts   ← elegir colores y nombre del equipo, y el barrio a infiltrar
+            ├── teamPaint.ts     ← pinta el bondi y los hinchas con los colores del equipo
             ├── DeckScene.ts     ← armado del mazo
             ├── MapScene.ts      ← mapa del barrio: elegir nivel, ir al taller
             ├── ShopScene.ts     ← Taller del bondi: mejoras y desbloqueos

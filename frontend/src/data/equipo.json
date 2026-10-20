@@ -1,0 +1,19 @@
+{
+  "nombrePorDefecto": "Mi Equipo",
+  "largoMaximo": 14,
+  "coloresPorDefecto": ["#e53935", "#ffffff"],
+  "paleta": [
+    { "nombre": "Rojo", "hex": "#e53935" },
+    { "nombre": "Blanco", "hex": "#ffffff" },
+    { "nombre": "Azul", "hex": "#1e3fae" },
+    { "nombre": "Oro", "hex": "#f2c200" },
+    { "nombre": "Celeste", "hex": "#74acdf" },
+    { "nombre": "Negro", "hex": "#1a1a1a" },
+    { "nombre": "Verde", "hex": "#2e9e44" },
+    { "nombre": "Morado", "hex": "#7b2fbe" },
+    { "nombre": "Naranja", "hex": "#f57c00" },
+    { "nombre": "Bordó", "hex": "#7a1f2b" },
+    { "nombre": "Rosa", "hex": "#e85d9e" },
+    { "nombre": "Gris", "hex": "#8a8f99" }
+  ]
+}

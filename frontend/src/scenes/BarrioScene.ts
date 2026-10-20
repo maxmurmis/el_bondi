@@ -1,9 +1,11 @@
 import Phaser from 'phaser';
 import { barrios, hexColor, type Barrio } from '../game/barrios';
+import { cleanName, teamConfig, type Team } from '../game/team';
 import { drawHouse, hasTexture } from './draw';
 import { LedPanel, ledColumns, ledText } from './ledSign';
 import { muteButton } from './muteButton';
-import { rivalBondiTexture } from './rivalBondi';
+import { getTeam, setTeam } from './store';
+import { teamTexture } from './teamPaint';
 
 /** Pixel font for this screen; falls back to monospace if Google Fonts does not answer. */
 const PIXEL_FONT = '"Press Start 2P", monospace';
@@ -15,17 +17,23 @@ const BONDI_SCALE = 4;
 /*
  * Layout (1280×720):
  *
- *   [< MENÚ]        ELEGÍ EL BARRIO A ATRAVESAR                   (🔊)
+ *   [< MENÚ]        ELEGÍ EL BARRIO A INFILTRAR                   (🔊)
  *          ┌────┬──────────────────────────────────────────┐
  *          │ 01 │            L A   B O C A   (LED)          │   ← destination sign
  *          │    │  « VIA LA BOMBONERA · EL BONDI DE … »      │
  *          └────┴──────────────────────────────────────────┘
- *     ◀              [ big bondi in rival colors ]          ▶   ┌parada┐
+ *  ┌equipo┐ ◀       [ big bondi in the team colors ]      ▶   ┌parada┐
+ *  │nombre│                                                    │info  │
+ *  │color1│                                                    └──────┘
+ *  │color2│
  *   ┌BOLETO┬──●──────────●──────────●──────────●──┬ keys ┐       │info │
  *   └──────┴ LA BOCA    RIVER     ARROYITO  AVELLANEDA ───┘
  */
 
-/** Step 1 of "Jugar": pick the neighborhood. Only open ones go on to the deck. */
+/**
+ * Step 1 of "Jugar": name and paint your team, then pick the neighborhood to sneak into.
+ * Only open barrios go on to the deck. The team is saved apart from progress (see team.ts).
+ */
 export class BarrioScene extends Phaser.Scene {
   private index = 0;
   private bondi?: Phaser.GameObjects.Image;
@@ -50,6 +58,9 @@ export class BarrioScene extends Phaser.Scene {
   private swapTweens: Phaser.Tweens.Tween[] = [];
   private leaving: Phaser.GameObjects.GameObject[] = [];
   private timers: Phaser.Time.TimerEvent[] = [];
+  private team!: Team;
+  private teamPanel!: Phaser.GameObjects.Container;
+  private nameInput?: HTMLInputElement;
 
   constructor() {
     super('barrio');
@@ -61,6 +72,7 @@ export class BarrioScene extends Phaser.Scene {
     this.busy = false;
     this.swapTweens = [];
     this.leaving = [];
+    this.team = getTeam(this);
     const saved = barrios.findIndex((b) => b.id === this.registry.get('barrio'));
     this.index = saved >= 0 ? saved : 0;
     // Draw only after the pixel font is ready, or Phaser bakes the fallback font into the texts.
@@ -81,6 +93,9 @@ export class BarrioScene extends Phaser.Scene {
     this.drawSign(w);
     this.drawTicket(w);
     this.plate = this.add.container(0, 0).setDepth(20);
+    this.teamPanel = this.add.container(0, 0).setDepth(20);
+    this.drawTeamPanel();
+    this.drawNameInput();
     this.marker = this.add.graphics().setDepth(31);
     this.drawArrows();
     this.tweens.add({
@@ -94,17 +109,21 @@ export class BarrioScene extends Phaser.Scene {
     });
     this.pixelButton(20, 16, 148, 40, '< MENU', () => this.scene.start('menu'));
     this.add
-      .text(w / 2 + 12, 22, ledText('Elegí el barrio a atravesar'), this.font(16, '#ffffff', 6))
+      .text(w / 2 + 12, 22, ledText('Elegí el barrio a infiltrar'), this.font(16, '#ffffff', 6))
       .setOrigin(0.5, 0)
       .setDepth(40);
     muteButton(this, w - 36, 36);
 
     const kb = this.input.keyboard;
-    kb?.on('keydown-ESC', () => this.scene.start('menu'));
-    kb?.on('keydown-LEFT', () => this.select(this.index - 1, -1));
-    kb?.on('keydown-RIGHT', () => this.select(this.index + 1, 1));
-    kb?.on('keydown-ENTER', () => this.pick());
-    kb?.on('keydown-SPACE', () => this.pick());
+    // Keys typed in the name field belong to the field (it handles Enter and Esc itself).
+    // Check where the key came from, not the focus: the field may already have blurred.
+    const unlessTyping = (fn: () => void) => (e: KeyboardEvent) => (e.target instanceof HTMLInputElement ? undefined : fn());
+    kb?.on('keydown-ESC', unlessTyping(() => this.scene.start('menu')));
+    kb?.on('keydown-LEFT', unlessTyping(() => this.select(this.index - 1, -1)));
+    kb?.on('keydown-RIGHT', unlessTyping(() => this.select(this.index + 1, 1)));
+    kb?.on('keydown-ENTER', unlessTyping(() => this.pick()));
+    kb?.on('keydown-SPACE', unlessTyping(() => this.pick()));
+    this.input.on('pointerdown', () => this.nameInput?.blur());
 
     this.show(true, 1);
     this.time.addEvent({
@@ -147,6 +166,7 @@ export class BarrioScene extends Phaser.Scene {
     }
     if (this.busy) return;
     this.busy = true;
+    this.saveName();
     this.registry.set('barrio', b.id);
     // The bondi leaves for the barrio, then the deck opens.
     this.tweens.add({
@@ -187,12 +207,18 @@ export class BarrioScene extends Phaser.Scene {
         }),
       );
     }
+    this.refreshMarquee();
+    this.swapBondi(first, dir);
+  }
+
+  private refreshMarquee() {
+    const b = this.barrio;
+    const name = cleanName(this.team.nombre);
     const info = b.abierto
-      ? `VIA ${b.cancha} · EL BONDI DE ${b.visitante} CONTRA LA GENTE DE ${b.local}`
-      : `FUERA DE SERVICIO · VIA ${b.cancha} · EL BONDI DE ${b.visitante} · PROXIMAMENTE`;
+      ? `VIA ${b.cancha} · ${name} SE METE EN LA CASA DE ${b.local}`
+      : `FUERA DE SERVICIO · VIA ${b.cancha} · CASA DE ${b.local} · PROXIMAMENTE`;
     this.marquee = ledColumns(`${info} ·   `);
     this.marqueeOffset = 0;
-    this.swapBondi(first, dir);
   }
 
   private setBig(text: string) {
@@ -218,7 +244,7 @@ export class BarrioScene extends Phaser.Scene {
     const b = this.barrio;
     const cx = 640;
     const cy = 384;
-    const key = rivalBondiTexture(this, b);
+    const key = teamTexture(this, 'bondi_se', this.team.colores);
     // A new arrow press finishes the running swap at once, so fast presses never get lost.
     this.swapTweens.splice(0).forEach((t) => t.stop());
     this.leaving.splice(0).forEach((o) => o.destroy());
@@ -232,7 +258,7 @@ export class BarrioScene extends Phaser.Scene {
       fresh = img;
     } else {
       const g = this.add.graphics().setDepth(10);
-      drawBusPlaceholder(g, 0, 0, b, 3);
+      drawBusPlaceholder(g, 0, 0, this.team.colores, 3);
       g.setPosition(cx, cy);
       this.bondiFallback = g;
       fresh = g;
@@ -357,7 +383,7 @@ export class BarrioScene extends Phaser.Scene {
       this.add.text(x + pw / 2, y + 20, ledText(b.nombre), this.font(16, '#ffffff', 6)).setOrigin(0.5, 0),
       this.add.text(x + pw / 2, y + 84, ledText(b.cancha), this.font(8, '#3a3f52', 0, pw - 24)).setOrigin(0.5, 0),
       this.add
-        .text(x + pw / 2, y + 112, `El bondi de\n${b.visitante}\ncontra la gente\nde ${b.local}`, {
+        .text(x + pw / 2, y + 112, `${cleanName(this.team.nombre)}\nse mete en\nla casa de\n${b.local}`, {
           ...this.font(8, '#10153a', 0, pw - 24),
           align: 'center',
           lineSpacing: 6,
@@ -458,7 +484,7 @@ export class BarrioScene extends Phaser.Scene {
       pixelDisc(g, s.x, lineY, r + 4, NAVY);
       pixelDisc(g, s.x, lineY, r, hexColor(b.colorLocal[0]));
       pixelDisc(g, s.x, lineY, r - 6, hexColor(b.colorLocal[1]));
-      drawBusPlaceholder(g, s.x, lineY + 1, b, on ? 1.5 : 1);
+      drawBusPlaceholder(g, s.x, lineY + 1, this.team.colores, on ? 1.5 : 1);
       if (!b.abierto) {
         pixelDisc(g, s.x, lineY, r, 0x10153a, 0.45);
         drawPadlock(g, s.x + r - 10, lineY - r - 6);
@@ -504,6 +530,105 @@ export class BarrioScene extends Phaser.Scene {
     };
     make(300, -1);
     make(976, 1);
+  }
+
+  // ── Team: name and colors ────────────────────────────────────────────────────────────────
+
+  private saveName() {
+    const nombre = cleanName(this.nameInput?.value ?? this.team.nombre);
+    if (this.nameInput) this.nameInput.value = nombre;
+    this.setTeamData({ ...this.team, nombre });
+  }
+
+  private setTeamData(t: Team) {
+    this.team = t;
+    setTeam(this, t);
+  }
+
+  /** Paint the team with a palette color: slot 0 is the main paint, slot 1 the accent. */
+  private paint(slot: 0 | 1, hex: string) {
+    const colores: [string, string] = [...this.team.colores];
+    colores[slot] = hex;
+    this.setTeamData({ ...this.team, colores });
+    this.drawTeamPanel();
+    this.drawStops();
+    const key = teamTexture(this, 'bondi_se', colores);
+    if (key && this.bondi) {
+      this.bondi.setTexture(key);
+      // A little hop so the new paint job is noticed.
+      this.tweens.add({ targets: this.bondi, scaleY: BONDI_SCALE * 1.06, duration: 90, yoyo: true });
+    } else if (this.bondiFallback) {
+      drawBusPlaceholder(this.bondiFallback.clear(), 0, 0, colores, 3);
+    }
+  }
+
+  private static readonly TEAM_BOX = { x: 24, y: 236, w: 228, h: 340 };
+
+  private drawTeamPanel() {
+    this.teamPanel.removeAll(true);
+    const { x, y, w: pw, h: ph } = BarrioScene.TEAM_BOX;
+    const [main, accent] = this.team.colores.map(hexColor);
+    const g = this.add.graphics();
+    chamferBox(g, x, y, pw, ph, PAPER, NAVY);
+    g.fillStyle(main, 1).fillRect(x + 4, y + 4, pw - 8, 56);
+    g.fillStyle(accent, 1).fillRect(x + 4, y + 60, pw - 8, 8);
+    const texts: Phaser.GameObjects.GameObject[] = [
+      this.add.text(x + pw / 2, y + 16, 'ELEGI LOS COLORES\nDE TU EQUIPO', { ...this.font(8, '#ffffff', 4), align: 'center', lineSpacing: 8 }).setOrigin(0.5, 0),
+      this.add.text(x + 16, y + 80, 'NOMBRE', this.font(8, '#10153a')),
+    ];
+    // Frame for the DOM name field.
+    chamferBox(g, x + 12, y + 96, pw - 24, 32, 0xffffff, NAVY);
+    const swatches = (label: string, slot: 0 | 1, top: number) => {
+      texts.push(this.add.text(x + 16, top, label, this.font(8, '#10153a')));
+      teamConfig.paleta.forEach((c, i) => {
+        const sx = x + 16 + (i % 6) * 34;
+        const sy = top + 16 + Math.floor(i / 6) * 34;
+        const on = this.team.colores[slot] === c.hex;
+        if (on) chamferBox(g, sx - 4, sy - 4, 36, 36, 0xffb300, NAVY);
+        chamferBox(g, sx, sy, 28, 28, hexColor(c.hex), NAVY);
+        const hit = this.add.zone(sx - 2, sy - 2, 32, 32).setOrigin(0).setInteractive({ useHandCursor: true });
+        hit.on('pointerdown', () => this.paint(slot, c.hex));
+        texts.push(hit);
+      });
+    };
+    swatches('COLOR 1', 0, y + 144);
+    swatches('COLOR 2', 1, y + 244);
+    this.teamPanel.add(g);
+    this.teamPanel.add(texts);
+  }
+
+  /** The name is a real <input> over the canvas, so typing, accents and paste work as usual. */
+  private drawNameInput() {
+    const { x, y, w: pw } = BarrioScene.TEAM_BOX;
+    const el = document.createElement('input');
+    el.type = 'text';
+    el.maxLength = teamConfig.largoMaximo;
+    el.value = this.team.nombre;
+    el.spellcheck = false;
+    el.setAttribute('aria-label', 'Nombre de tu equipo');
+    Object.assign(el.style, {
+      width: `${pw - 40}px`,
+      height: '24px',
+      border: 'none',
+      outline: 'none',
+      background: 'transparent',
+      color: '#10153a',
+      font: `10px ${PIXEL_FONT}`,
+      textTransform: 'uppercase',
+      padding: '0',
+    });
+    el.addEventListener('input', () => {
+      this.team = { ...this.team, nombre: el.value };
+      this.drawPlate(this.barrio);
+      this.refreshMarquee();
+    });
+    el.addEventListener('blur', () => this.saveName());
+    el.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === 'Escape') el.blur();
+    });
+    el.addEventListener('pointerdown', (e) => e.stopPropagation());
+    this.add.dom(x + 20, y + 100, el).setOrigin(0).setDepth(45);
+    this.nameInput = el;
   }
 
   private pixelButton(x: number, y: number, w: number, h: number, label: string, onClick: () => void) {
@@ -552,9 +677,9 @@ function pixelDisc(g: Phaser.GameObjects.Graphics, cx: number, cy: number, r: nu
   }
 }
 
-/** Side-view pixel bus in the rival's colors (stop badges, and the fallback when the PNG is missing). */
-function drawBusPlaceholder(g: Phaser.GameObjects.Graphics, cx: number, cy: number, b: Barrio, scale: number, dim = false) {
-  const [body, stripe] = b.colorBondi.map(hexColor);
+/** Side-view pixel bus in the team colors (stop badges, and the fallback when the PNG is missing). */
+function drawBusPlaceholder(g: Phaser.GameObjects.Graphics, cx: number, cy: number, colores: [string, string], scale: number, dim = false) {
+  const [body, stripe] = colores.map(hexColor);
   const u = Math.max(1, Math.round(2 * scale)) * (scale >= 3 ? 2 : 1);
   const px = (x: number, y: number, w: number, h: number, c: number) => g.fillStyle(c, dim ? 0.55 : 1).fillRect(cx + x * u, cy + y * u, w * u, h * u);
   px(-9, -6, 18, 1, NAVY);

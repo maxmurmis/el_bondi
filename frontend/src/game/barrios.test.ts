@@ -7,11 +7,10 @@ describe('barrios', () => {
     expect(barrios.filter((b) => b.abierto).map((b) => b.id)).toEqual(['la_boca']);
   });
 
-  it('cada barrio tiene ids únicos, colores válidos y un bondi de otro club', () => {
+  it('cada barrio tiene ids únicos y colores válidos', () => {
     expect(new Set(barrios.map((b) => b.id)).size).toBe(barrios.length);
     for (const b of barrios) {
-      for (const c of [...b.colorLocal, ...b.colorBondi]) expect(c).toMatch(/^#[0-9a-f]{6}$/i);
-      expect(b.visitante).not.toBe(b.local);
+      for (const c of b.colorLocal) expect(c).toMatch(/^#[0-9a-f]{6}$/i);
     }
   });
 

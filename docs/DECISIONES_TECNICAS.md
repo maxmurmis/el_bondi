@@ -8,8 +8,9 @@ Las preguntas todavía abiertas están en [`DECISIONES.md`](DECISIONES.md).
 ## Base del MVP
 
 - Nombre (D14, provisorio): **El Bondi (con vos a todas partes)**.
-- Vehículo: ómnibus de River Plate.
-- Niveles: 3, todos en La Boca con el ómnibus de River. Cada nivel suma defensores nuevos y
+- Vehículo: el ómnibus del equipo del jugador. El jugador elige su nombre y sus dos colores
+  (2026-10-20). Por defecto es rojo y blanco.
+- Niveles: 3, todos en La Boca con el ómnibus del jugador. Cada nivel suma defensores nuevos y
   más difíciles, y un camino más largo y más intrincado.
 - Defensores: barra brava, líder de la barra, sindicalista, musicalizador y balconero (D19).
 - Victoria: el ómnibus llega al final con vida. Derrota: la vida llega a 0.
@@ -80,16 +81,20 @@ Catálogo inicial de acciones (lista de Max; nombres y efectos se ajustan en pla
 ## Pantallas y flujo
 
 ```
-menú ─┬─ Jugar ─────▶ barrio ─▶ mazo ─▶ mapa del barrio ─┬─▶ partida ─▶ fin ─▶ mapa
+menú ─┬─ Jugar ─────▶ equipo y barrio ─▶ mazo ─▶ mapa del barrio ─┬─▶ partida ─▶ fin ─▶ mapa
       │                                                   └─▶ taller ─▶ mapa
       ├─ Opciones ──▶ volumen · música on/off
       └─ Logros ────▶ (por definir, D21)
 ```
 
-- «Elegí el barrio a atravesar» (2026-10-20): La Boca, River, Arroyito y Avellaneda, en
-  `frontend/src/data/barrios.json`. Solo La Boca está abierta; las otras dicen «Próximamente».
-  Cada ícono es un disco con los colores del club local y el bondi del clásico rival. En
-  Avellaneda el local es Independiente y el bondi es de Racing (elección provisoria).
+- Pantalla «equipo y barrio» (2026-10-20). A la izquierda, «Elegí los colores de tu equipo»: el
+  nombre (hasta 14 letras) y dos colores de una paleta de 12, en `frontend/src/data/equipo.json`.
+  El color 1 pinta lo rojo del bondi y el color 2 lo blanco, también las camisetas de los
+  hinchas. En el centro, el bondi con esos colores. Arriba y abajo, «Elegí el barrio a
+  infiltrar»: cartel de LEDs con el destino y un boleto con las 4 paradas (La Boca, River,
+  Arroyito, Avellaneda, en `frontend/src/data/barrios.json`). Solo La Boca está abierta.
+- El equipo se guarda aparte de la cuenta, en la clave `el_bondi_equipo` del navegador. El
+  bondi del equipo se usa en el mapa, en la partida, en las animaciones y en el confeti.
 - Opciones se guarda aparte de la cuenta, en la clave `el_bondi_settings` del navegador.
 - Música: cumbia sintetizada con Web Audio (`frontend/src/audio/cumbia.ts`), a 96 BPM, en loop.
   Los navegadores solo dejan sonar audio después de un click o una tecla: arranca ahí.
