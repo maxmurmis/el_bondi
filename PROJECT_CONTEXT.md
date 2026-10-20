@@ -25,20 +25,21 @@ La ambientación es el fútbol argentino.
 
 - **Victoria**: el ómnibus llega al final de la calle con vida > 0.
 - **Derrota**: la vida del ómnibus llega a 0.
-- **Progresión**: entre partidas, el jugador mejora el ómnibus con armas nuevas. Cada arma es
-  mejor contra un tipo de defensor.
+- **Mecánica**: el ómnibus avanza solo y no dispara. El jugador gana monedas por cada enemigo
+  derrotado y las gasta en acciones (bajar hinchas del bondi, coimear al comisario, cortar la
+  luz…). Cada acción tiene un coeficiente de efectividad contra cada tipo de defensor.
 
 ## Para quién y por qué
 
 Proyecto personal de Max. Max sabe de backend e infraestructura, no de diseño de juegos ni de
 arte 3D. Por eso el plan evita el modelado 3D: los assets son sprites 2D con look 2.5D.
 
-## Stack (propuesto, ver `DECISIONES.md`)
+## Stack (decidido, ver `DECISIONES_TECNICAS.md`)
 
-- Cliente: TypeScript + Vite + **Phaser 3** (motor 2D para web).
-- Backend: **Supabase** (Auth, Postgres, Storage) para cuentas, progreso y mejoras.
-- Hosting: el cliente es estático. GCP (Cloud Storage + Cloud CDN, o Cloud Run) o Vercel.
-- Lógica de juego: corre en el cliente. El servidor guarda progreso y valida las compras.
+- Cliente: TypeScript + Vite + **Phaser 3**, solo desktop web, hosteado en **Vercel**.
+- Backend: **FastAPI en Cloud Run**, con **Supabase Postgres**. Molde del Prode.
+- Auth: login con Google obligatorio, JWT propio del backend.
+- Lógica de juego: corre en el cliente. El backend guarda progreso y valida monedas y compras.
 
 ## Documentos
 

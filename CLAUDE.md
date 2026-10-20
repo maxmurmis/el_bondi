@@ -25,6 +25,6 @@ temas, explicar el porqué de cada propuesta y ofrecer el camino más simple.
 
 ## Backend (cuando exista)
 
-- Supabase con RLS activada en todas las tablas.
-- Las compras y la moneda se escriben solo desde funciones del servidor, nunca desde el cliente.
-- Nada de secretos en el cliente: el cliente usa solo la `anon key`.
+- FastAPI + SQLAlchemy async + Alembic, igual que `~/Desktop/prode_2026/backend`.
+- Las compras y la moneda se escriben solo desde el backend, nunca desde el cliente.
+- Nada de secretos en el cliente.

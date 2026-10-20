@@ -5,11 +5,52 @@ código, manda el código y este documento se actualiza en el mismo cambio.
 
 Las preguntas todavía abiertas están en [`DECISIONES.md`](DECISIONES.md).
 
-## Decidido
+## Base del MVP
 
-- Vehículo del MVP: ómnibus de River Plate.
-- Nivel del MVP: una calle de La Boca, de punta a punta.
+- Vehículo: ómnibus de River Plate.
+- Nivel: una calle de La Boca, de punta a punta.
 - Defensores: barra brava, líder de la barra, sindicalista y musicalizador.
 - Victoria: el ómnibus llega al final con vida. Derrota: la vida llega a 0.
-- Progresión: armas nuevas para el ómnibus, cada una mejor contra un tipo de defensor.
-- Infra candidata: Supabase y GCP.
+- Duración de una partida: 2–3 minutos (D4).
+
+## Mecánica central (D2, D3)
+
+- **El jugador no controla el ómnibus.** El ómnibus avanza solo por el camino.
+- **El ómnibus no dispara.** El jugador juega comprando **acciones** con monedas.
+- **Moneda**: el jugador gana monedas por cada enemigo derrotado.
+- **Acciones**: el jugador elige la acción; el juego la ejecuta. Algunas acciones arrojan
+  objetos o disparan, pero el jugador no apunta.
+- **Coeficiente de efectividad**: cada acción tiene un coeficiente contra cada tipo de
+  defensor. La tabla vive en `data/balance.json`.
+
+Catálogo inicial de acciones (lista de Max; nombres y efectos se ajustan en playtest):
+
+| Acción | Tipo | Idea de efecto |
+|---|---|---|
+| Bajar unidades propias del ómnibus | Unidades | Hinchas de River que pelean cuerpo a cuerpo |
+| Llamar unidades exteriores | Unidades | Refuerzos que entran por una calle lateral |
+| Llamar al presidente de la FIFA | Escritorio | Anula o "sanciona" defensores en un área |
+| Coimear al comisario | Escritorio | Neutraliza al defensor más fuerte por un tiempo |
+| Cortar la luz del barrio | Área | Todos los defensores pierden precisión o cadencia |
+| Jugador famoso haciendo jueguitos | Distracción | Los defensores cercanos dejan de atacar un rato |
+
+## Arte y tono (D5–D8)
+
+- **Parodia reconocible**: colores y guiños claros, sin escudos, sin sponsors y sin caras
+  reales identificables.
+- **Estilo**: 2D isométrico con sprites pre-renderizados, como el Clash of Clans original.
+- **Producción**: IA de imágenes + limpieza manual.
+- **Tono**: humor apto para todo público, con referencias populares a Cha Cha Cha, Diego
+  Capusotto, Tres Acordes, Marcelo Tinelli y Sin Codificar. Las referencias van por frases,
+  personajes y situaciones parodiadas, no por la cara de la persona real (consistente con D5).
+
+## Plataforma e infraestructura (D1, D9–D11, D13)
+
+- **Plataforma**: solo desktop web.
+- **Cliente**: TypeScript + Vite + Phaser 3, hosteado en **Vercel**.
+- **Backend**: **FastAPI en Cloud Run** (mismo molde que el Prode). Es la fuente de verdad del
+  progreso, las monedas y la validación de partidas.
+- **DB**: Supabase Postgres. El backend accede por SQLAlchemy; no se usa RLS como capa de
+  autorización.
+- **Auth**: login con Google obligatorio. El backend emite su propio JWT, como en el Prode.
+- **Monetización**: ninguna en el MVP.

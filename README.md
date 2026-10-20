@@ -14,4 +14,4 @@ La Boca y tiene que llegar al final de la calle mientras lo atacan las defensas 
 ## Desarrollo local
 
 Todavía no hay código. El scaffold (Vite + Phaser + TypeScript) se crea en la Fase 0, después
-de cerrar las decisiones D1 a D6.
+de cerrar las decisiones D15 a D18.
