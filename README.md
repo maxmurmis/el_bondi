@@ -115,6 +115,15 @@ En el mapa: flechas o click para elegir nivel · `Enter` arranca · `T` taller �
 | `npm run assets` | Revisa las imágenes de `src/assets/` contra el contrato: faltantes, tamaños, transparencia |
 | `npm run balance` | Reporte de balance: el bot en cada ruta de cada nivel, con cuentas nueva, media y al máximo, y la campaña simulada |
 
+## Ramas
+
+| Rama | Para qué |
+|---|---|
+| `develop` | Todos los cambios. Se trabaja acá (o en ramas que salen de acá y vuelven por PR). |
+| `main` | Lo que se deploya. Solo recibe merges desde `develop`, cuando una versión está probada. |
+
+Para publicar una versión: PR de `develop` a `main` y merge.
+
 ## Stack
 
 - Cliente: TypeScript + Vite + Phaser 3, solo desktop web, hosteado en Vercel.
