@@ -1,0 +1,292 @@
+import { balance as defaultBalance, type Balance, type DefenderId } from './balance';
+import { distance, nodePoint, outgoing, type LevelDef, type Point } from './levels';
+import { createRng } from './rng';
+
+/*
+ * Pure game simulation. No Phaser here: the scene reads the state and renders it.
+ *
+ *   step(dt) ──▶ 1. move the bus along the route graph (forks: player choice or random)
+ *               2. defenders tick: stun timers, slow (sindicalista), buff (musicalizador), shoot
+ *               3. bus basic attack on the nearest defender in range
+ *               4. action cooldowns tick
+ *               5. outcome: exit reached ⇒ victory · hp ≤ 0 ⇒ defeat
+ */
+
+export interface DefenderState {
+  id: number;
+  type: DefenderId;
+  pos: Point;
+  hp: number;
+  maxHp: number;
+  damage: number;
+  cooldownLeft: number;
+  stunnedLeft: number;
+  alive: boolean;
+}
+
+export interface BusState {
+  from: string;
+  to: string;
+  traveled: number;
+  pos: Point;
+  hp: number;
+  maxHp: number;
+  attackCooldownLeft: number;
+  slowed: boolean;
+}
+
+export type SimEvent =
+  | { kind: 'busShot'; target: number }
+  | { kind: 'defenderShot'; source: number; damage: number }
+  | { kind: 'defenderKilled'; target: number; reward: number }
+  | { kind: 'actionUsed'; action: string; targets: number[] }
+  | { kind: 'forkTaken'; node: string; to: string; random: boolean };
+
+export type Outcome = 'playing' | 'victory' | 'defeat';
+
+export interface SimState {
+  level: LevelDef;
+  balance: Balance;
+  timeMs: number;
+  bus: BusState;
+  defenders: DefenderState[];
+  coins: number;
+  deck: string[];
+  actionCooldownLeft: Record<string, number>;
+  choices: Record<string, string>;
+  outcome: Outcome;
+  events: SimEvent[];
+  kills: number;
+  rng: () => number;
+}
+
+export interface SimOptions {
+  seed?: number;
+  deck?: string[];
+  balance?: Balance;
+}
+
+export function createSim(level: LevelDef, opts: SimOptions = {}): SimState {
+  const b = opts.balance ?? defaultBalance;
+  const deck = opts.deck ?? b.defaultDeck;
+  const first = outgoing(level, level.start)[0];
+  const defenders = level.defenders.map((d, i) => {
+    const stats = b.defenders[d.type];
+    const hp = Math.round(stats.hp * level.difficulty.hpMultiplier);
+    return {
+      id: i,
+      type: d.type,
+      pos: { x: d.col, y: d.row },
+      hp,
+      maxHp: hp,
+      damage: stats.damage * level.difficulty.damageMultiplier,
+      cooldownLeft: 0,
+      stunnedLeft: 0,
+      alive: true,
+    };
+  });
+  return {
+    level,
+    balance: b,
+    timeMs: 0,
+    bus: {
+      from: level.start,
+      to: first,
+      traveled: 0,
+      pos: nodePoint(level, level.start),
+      hp: b.bus.maxHp,
+      maxHp: b.bus.maxHp,
+      attackCooldownLeft: 0,
+      slowed: false,
+    },
+    defenders,
+    coins: 0,
+    deck: [...deck],
+    actionCooldownLeft: Object.fromEntries(deck.map((a) => [a, 0])),
+    choices: {},
+    outcome: 'playing',
+    events: [],
+    kills: 0,
+    rng: createRng(opts.seed ?? 1),
+  };
+}
+
+const isActive = (d: DefenderState) => d.alive && d.stunnedLeft <= 0;
+
+/** Return the next fork the bus will reach (a node with more than one exit), or null. */
+export function nextFork(s: SimState): string | null {
+  let node = s.bus.to;
+  for (let guard = 0; guard < 100; guard++) {
+    const outs = outgoing(s.level, node);
+    if (outs.length > 1) return node;
+    if (outs.length === 0) return null;
+    node = outs[0];
+  }
+  return null;
+}
+
+/** Record the player's branch at a fork. Ignored if the branch does not leave that node. */
+export function chooseBranch(s: SimState, fork: string, to: string): boolean {
+  if (!outgoing(s.level, fork).includes(to)) return false;
+  s.choices[fork] = to;
+  return true;
+}
+
+function damageDefender(s: SimState, d: DefenderState, amount: number) {
+  if (!d.alive) return;
+  d.hp -= amount;
+  if (d.hp <= 0) {
+    d.hp = 0;
+    d.alive = false;
+    const reward = s.balance.defenders[d.type].reward;
+    s.coins += reward;
+    s.kills += 1;
+    s.events.push({ kind: 'defenderKilled', target: d.id, reward });
+  }
+}
+
+function moveBus(s: SimState, dtMs: number) {
+  const bus = s.bus;
+  const slow = s.defenders
+    .filter((d) => isActive(d) && s.balance.defenders[d.type].slowFactor !== undefined)
+    .filter((d) => distance(d.pos, bus.pos) <= s.balance.defenders[d.type].rangeTiles)
+    .reduce((min, d) => Math.min(min, s.balance.defenders[d.type].slowFactor as number), 1);
+  bus.slowed = slow < 1;
+  let remaining = (s.balance.bus.speedTilesPerSec * slow * dtMs) / 1000;
+  while (remaining > 0) {
+    const a = nodePoint(s.level, bus.from);
+    const b = nodePoint(s.level, bus.to);
+    const len = distance(a, b);
+    const left = len - bus.traveled;
+    if (remaining < left) {
+      bus.traveled += remaining;
+      remaining = 0;
+    } else {
+      remaining -= left;
+      bus.from = bus.to;
+      bus.traveled = 0;
+      if (bus.from === s.level.exit) {
+        bus.pos = nodePoint(s.level, bus.from);
+        s.outcome = 'victory';
+        return;
+      }
+      const outs = outgoing(s.level, bus.from);
+      if (outs.length === 1) {
+        bus.to = outs[0];
+      } else {
+        const chosen = s.choices[bus.from];
+        const random = chosen === undefined;
+        bus.to = chosen ?? outs[Math.floor(s.rng() * outs.length)];
+        s.events.push({ kind: 'forkTaken', node: bus.from, to: bus.to, random });
+      }
+    }
+  }
+  const a = nodePoint(s.level, bus.from);
+  const b = nodePoint(s.level, bus.to);
+  const len = distance(a, b);
+  const t = len === 0 ? 0 : bus.traveled / len;
+  bus.pos = { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t };
+}
+
+function defendersAct(s: SimState, dtMs: number) {
+  const musicos = s.defenders.filter((d) => isActive(d) && s.balance.defenders[d.type].buffMultiplier !== undefined);
+  for (const d of s.defenders) {
+    if (!d.alive) continue;
+    d.stunnedLeft = Math.max(0, d.stunnedLeft - dtMs);
+    d.cooldownLeft = Math.max(0, d.cooldownLeft - dtMs);
+    if (!isActive(d) || d.damage <= 0) continue;
+    const stats = s.balance.defenders[d.type];
+    if (distance(d.pos, s.bus.pos) > stats.rangeTiles) continue;
+    if (d.cooldownLeft > 0) continue;
+    const buff = musicos
+      .filter((m) => m.id !== d.id && distance(m.pos, d.pos) <= s.balance.defenders[m.type].rangeTiles)
+      .reduce((max, m) => Math.max(max, s.balance.defenders[m.type].buffMultiplier as number), 1);
+    const damage = d.damage * buff;
+    s.bus.hp -= damage;
+    d.cooldownLeft = stats.cooldownMs;
+    s.events.push({ kind: 'defenderShot', source: d.id, damage });
+  }
+}
+
+function busAttack(s: SimState, dtMs: number) {
+  const bus = s.bus;
+  const atk = s.balance.bus.basicAttack;
+  bus.attackCooldownLeft = Math.max(0, bus.attackCooldownLeft - dtMs);
+  if (bus.attackCooldownLeft > 0) return;
+  let target: DefenderState | null = null;
+  let best = Infinity;
+  for (const d of s.defenders) {
+    if (!d.alive) continue;
+    const dist = distance(d.pos, bus.pos);
+    if (dist <= atk.rangeTiles && dist < best) {
+      best = dist;
+      target = d;
+    }
+  }
+  if (!target) return;
+  bus.attackCooldownLeft = atk.cooldownMs;
+  s.events.push({ kind: 'busShot', target: target.id });
+  damageDefender(s, target, atk.damage);
+}
+
+/** Advance the simulation by dtMs. Large steps are split so nothing tunnels through a range. */
+export function step(s: SimState, dtMs: number) {
+  const MAX_TICK = 50;
+  let left = dtMs;
+  while (left > 0 && s.outcome === 'playing') {
+    const dt = Math.min(MAX_TICK, left);
+    left -= dt;
+    s.timeMs += dt;
+    moveBus(s, dt);
+    if (s.outcome !== 'playing') break;
+    defendersAct(s, dt);
+    busAttack(s, dt);
+    for (const a of s.deck) s.actionCooldownLeft[a] = Math.max(0, s.actionCooldownLeft[a] - dt);
+    if (s.bus.hp <= 0) {
+      s.bus.hp = 0;
+      s.outcome = 'defeat';
+    }
+  }
+}
+
+/** Return the defenders an action would hit right now, with the effect on each. */
+export function actionTargets(s: SimState, actionId: string): Array<{ defender: DefenderState; effect: number }> {
+  const action = s.balance.actions[actionId];
+  const inRange = s.defenders
+    .filter((d) => d.alive && distance(d.pos, s.bus.pos) <= action.radiusTiles)
+    .map((d) => ({ defender: d, effect: action.power * s.balance.coefficients[actionId][d.type] }));
+  if (action.kind === 'area_damage' || action.kind === 'area_stun') return inRange;
+  if (inRange.length === 0) return [];
+  const score = (t: { defender: DefenderState; effect: number }) =>
+    action.kind === 'single_damage'
+      ? Math.min(t.effect, t.defender.hp)
+      : t.effect * (t.defender.damage + (s.balance.defenders[t.defender.type].slowFactor ? 10 : 0) + 1);
+  return [inRange.reduce((best, t) => (score(t) > score(best) ? t : best))];
+}
+
+export type UseActionResult = 'ok' | 'not_in_deck' | 'cooldown' | 'no_coins' | 'finished';
+
+/** Spend coins on an action and apply it immediately. */
+export function useAction(s: SimState, actionId: string): UseActionResult {
+  if (s.outcome !== 'playing') return 'finished';
+  if (!s.deck.includes(actionId)) return 'not_in_deck';
+  if (s.actionCooldownLeft[actionId] > 0) return 'cooldown';
+  const action = s.balance.actions[actionId];
+  if (s.coins < action.cost) return 'no_coins';
+  s.coins -= action.cost;
+  s.actionCooldownLeft[actionId] = action.cooldownMs;
+  const targets = actionTargets(s, actionId);
+  for (const { defender, effect } of targets) {
+    if (action.kind === 'area_damage' || action.kind === 'single_damage') damageDefender(s, defender, effect);
+    else defender.stunnedLeft = Math.max(defender.stunnedLeft, effect);
+  }
+  s.events.push({ kind: 'actionUsed', action: actionId, targets: targets.map((t) => t.defender.id) });
+  return 'ok';
+}
+
+/** Return and clear the events produced since the last call. */
+export function drainEvents(s: SimState): SimEvent[] {
+  const out = s.events;
+  s.events = [];
+  return out;
+}

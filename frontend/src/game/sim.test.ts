@@ -1,0 +1,222 @@
+import { describe, expect, it } from 'vitest';
+import { balance, type Balance } from './balance';
+import type { LevelDef } from './levels';
+import { chooseBranch, createSim, nextFork, step, useAction } from './sim';
+
+const STRAIGHT: LevelDef = {
+  id: 'recta',
+  name: 'recta',
+  description: '',
+  cols: 30,
+  rows: 10,
+  difficulty: { hpMultiplier: 1, damageMultiplier: 1 },
+  nodes: { s: [0, 5], e: [20, 5] },
+  edges: [['s', 'e']],
+  start: 's',
+  exit: 'e',
+  defenders: [],
+};
+
+const FORK: LevelDef = {
+  ...STRAIGHT,
+  id: 'fork',
+  nodes: { s: [0, 5], a: [4, 5], up: [4, 1], down: [4, 9], j: [8, 1], k: [8, 9], e: [12, 5] },
+  edges: [
+    ['s', 'a'],
+    ['a', 'up'],
+    ['a', 'down'],
+    ['up', 'j'],
+    ['down', 'k'],
+    ['j', 'e'],
+    ['k', 'e'],
+  ],
+};
+
+function withDefenders(defenders: LevelDef['defenders']): LevelDef {
+  return { ...STRAIGHT, defenders };
+}
+
+function run(s: ReturnType<typeof createSim>, maxMs = 600_000) {
+  while (s.outcome === 'playing' && s.timeMs < maxMs) step(s, 100);
+}
+
+/** A balance with a basic attack that cannot hurt anyone, to isolate defender behavior. */
+function harmlessBus(): Balance {
+  const b = structuredClone(balance);
+  b.bus.basicAttack.damage = 0;
+  return b;
+}
+
+describe('movimiento', () => {
+  it('sin defensores el bondi llega al final y gana', () => {
+    const s = createSim(STRAIGHT);
+    run(s);
+    expect(s.outcome).toBe('victory');
+    const expectedMs = (20 / balance.bus.speedTilesPerSec) * 1000;
+    expect(s.timeMs).toBeGreaterThanOrEqual(expectedMs - 100);
+    expect(s.timeMs).toBeLessThanOrEqual(expectedMs + 100);
+  });
+
+  it('un paso grande no saltea el final', () => {
+    const s = createSim(STRAIGHT);
+    step(s, 1_000_000);
+    expect(s.outcome).toBe('victory');
+  });
+});
+
+describe('bifurcaciones', () => {
+  it('nextFork devuelve la próxima bifurcación', () => {
+    expect(nextFork(createSim(FORK))).toBe('a');
+  });
+
+  it('respeta la rama elegida', () => {
+    for (let seed = 1; seed <= 20; seed++) {
+      const s = createSim(FORK, { seed });
+      chooseBranch(s, 'a', 'down');
+      run(s);
+      expect(s.outcome).toBe('victory');
+      expect(s.events.find((e) => e.kind === 'forkTaken')).toEqual({ kind: 'forkTaken', node: 'a', to: 'down', random: false });
+    }
+  });
+
+  it('rechaza una rama que no sale de esa bifurcación', () => {
+    const s = createSim(FORK);
+    expect(chooseBranch(s, 'a', 'e')).toBe(false);
+  });
+
+  it('sin elección, elige al azar y usa las dos ramas', () => {
+    const taken = new Set<string>();
+    for (let seed = 1; seed <= 30; seed++) {
+      const s = createSim(FORK, { seed });
+      run(s);
+      const ev = s.events.find((e) => e.kind === 'forkTaken');
+      expect(ev).toMatchObject({ kind: 'forkTaken', node: 'a', random: true });
+      taken.add((ev as { to: string }).to);
+    }
+    expect(taken).toEqual(new Set(['up', 'down']));
+  });
+
+  it('la misma semilla da la misma rama', () => {
+    const pick = () => {
+      const s = createSim(FORK, { seed: 7 });
+      run(s);
+      return s.events.find((e) => e.kind === 'forkTaken');
+    };
+    expect(pick()).toEqual(pick());
+  });
+});
+
+describe('defensores', () => {
+  it('un barra en rango le saca vida al bondi', () => {
+    const s = createSim(withDefenders([{ type: 'barra', col: 2, row: 6 }]), { balance: harmlessBus() });
+    step(s, 3000);
+    expect(s.bus.hp).toBeLessThan(s.bus.maxHp);
+  });
+
+  it('un defensor aturdido no ataca', () => {
+    const s = createSim(withDefenders([{ type: 'lider', col: 1, row: 7 }]), { balance: harmlessBus() });
+    s.defenders[0].stunnedLeft = 60_000;
+    step(s, 5000);
+    expect(s.bus.hp).toBe(s.bus.maxHp);
+  });
+
+  it('el sindicalista frena al bondi', () => {
+    const lvl = withDefenders([{ type: 'sindicalista', col: 1, row: 7 }]);
+    const slowed = createSim(lvl, { balance: harmlessBus() });
+    const free = createSim(STRAIGHT);
+    step(slowed, 2000);
+    step(free, 2000);
+    expect(slowed.bus.slowed).toBe(true);
+    expect(slowed.bus.pos.x).toBeLessThan(free.bus.pos.x);
+  });
+
+  it('el musicalizador potencia el daño de los vecinos', () => {
+    const b = harmlessBus();
+    const alone = createSim(withDefenders([{ type: 'lider', col: 1, row: 7 }]), { balance: b });
+    const buffed = createSim(
+      withDefenders([
+        { type: 'lider', col: 1, row: 7 },
+        { type: 'musicalizador', col: 1, row: 9 },
+      ]),
+      { balance: b },
+    );
+    step(alone, 100);
+    step(buffed, 100);
+    const lost = (s: typeof alone) => s.bus.maxHp - s.bus.hp;
+    expect(lost(buffed)).toBeCloseTo(lost(alone) * balance.defenders.musicalizador.buffMultiplier!, 5);
+  });
+
+  it('el multiplicador de dificultad sube vida y daño', () => {
+    const lvl = { ...withDefenders([{ type: 'barra' as const, col: 2, row: 7 }]), difficulty: { hpMultiplier: 2, damageMultiplier: 3 } };
+    const s = createSim(lvl);
+    expect(s.defenders[0].maxHp).toBe(balance.defenders.barra.hp * 2);
+    expect(s.defenders[0].damage).toBe(balance.defenders.barra.damage * 3);
+  });
+});
+
+describe('ataque básico y monedas', () => {
+  it('el ataque básico mata a un barra y paga la recompensa', () => {
+    const s = createSim(withDefenders([{ type: 'barra', col: 2, row: 6 }]));
+    run(s);
+    expect(s.defenders[0].alive).toBe(false);
+    expect(s.coins).toBe(balance.defenders.barra.reward);
+    expect(s.kills).toBe(1);
+  });
+});
+
+describe('acciones', () => {
+  const lvl = withDefenders([
+    { type: 'barra', col: 1, row: 6 },
+    { type: 'lider', col: 2, row: 7 },
+  ]);
+
+  it('sin monedas no se puede usar', () => {
+    const s = createSim(lvl);
+    expect(useAction(s, 'bajar_hinchas')).toBe('no_coins');
+  });
+
+  it('una acción fuera del mazo no se puede usar', () => {
+    const s = createSim(lvl, { deck: ['bajar_hinchas', 'refuerzos', 'cortar_luz', 'jueguitos'] });
+    s.coins = 1000;
+    expect(useAction(s, 'presidente_fifa')).toBe('not_in_deck');
+  });
+
+  it('cobra, aplica poder × coeficiente y entra en recarga', () => {
+    const s = createSim(lvl, { balance: harmlessBus() });
+    s.coins = 100;
+    const action = balance.actions.bajar_hinchas;
+    expect(useAction(s, 'bajar_hinchas')).toBe('ok');
+    expect(s.coins).toBe(100 - action.cost + balance.defenders.barra.reward);
+    expect(s.defenders[0].alive).toBe(false);
+    const liderDamage = action.power * balance.coefficients.bajar_hinchas.lider;
+    expect(s.defenders[1].hp).toBeCloseTo(s.defenders[1].maxHp - liderDamage, 5);
+    expect(useAction(s, 'bajar_hinchas')).toBe('cooldown');
+    step(s, action.cooldownMs);
+    expect(useAction(s, 'bajar_hinchas')).toBe('ok');
+  });
+
+  it('coimear al comisario aturde al defensor más peligroso', () => {
+    const s = createSim(lvl, { balance: harmlessBus() });
+    s.coins = 100;
+    expect(useAction(s, 'coimear_comisario')).toBe('ok');
+    expect(s.defenders[1].stunnedLeft).toBeGreaterThan(0);
+    expect(s.defenders[0].stunnedLeft).toBe(0);
+  });
+
+  it('cortar la luz aturde a todos en el radio', () => {
+    const s = createSim(lvl, { balance: harmlessBus() });
+    s.coins = 100;
+    expect(useAction(s, 'cortar_luz')).toBe('ok');
+    expect(s.defenders.every((d) => d.stunnedLeft > 0)).toBe(true);
+  });
+});
+
+describe('derrota', () => {
+  it('con vida 1 el primer disparo lo mata', () => {
+    const s = createSim(withDefenders([{ type: 'lider', col: 1, row: 7 }]), { balance: harmlessBus() });
+    s.bus.hp = 1;
+    step(s, 200);
+    expect(s.outcome).toBe('defeat');
+    expect(s.bus.hp).toBe(0);
+  });
+});

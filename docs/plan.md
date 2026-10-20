@@ -2,8 +2,9 @@
 
 ## Resumen
 
-Construir un juego web jugable de un nivel: el ómnibus de River atraviesa una calle de La Boca
-bajo el ataque de 4 tipos de defensores, y entre partidas compra mejoras. Primero se valida que
+Construir un juego web jugable de 3 niveles en La Boca: el ómnibus de River atraviesa calles
+cada vez más largas e intrincadas bajo el ataque de defensores cada vez más difíciles, y entre
+partidas compra mejoras. Primero se valida que
 el juego es divertido con formas geométricas. Después se suman los sprites.
 
 Principio rector: **jugable antes que lindo**. Un tower defense se balancea con números, y los
@@ -14,7 +15,7 @@ números se prueban con cuadrados de colores.
 | Fase | Estado | Progreso |
 |---|---|---|
 | 0. Decisiones y setup | hecha (2026-10-19) | 100 % |
-| 1. Prototipo gris (core loop) | pendiente | 0 % |
+| 1. Prototipo gris (core loop) | código hecho (2026-10-19), falta playtest | 90 % |
 | 2. Progresión y mejoras | pendiente | 0 % |
 | 3. Arte y sonido | pendiente | 0 % |
 | 4. Backend y deploy | pendiente | 0 % |
@@ -34,7 +35,13 @@ Objetivo: una partida completa de 2–3 minutos, con rectángulos en vez de spri
 - Camino: un grafo de tramos en una grilla isométrica, no una polilínea única. El ómnibus lo sigue.
 - Bifurcaciones: el jugador elige la dirección mientras el ómnibus se acerca. Si no eligió al
   llegar, el ómnibus elige al azar. Todas las ramas terminan en la misma salida.
-- El nivel del MVP tiene al menos 1 bifurcación, con defensores distintos en cada rama.
+- 3 niveles. Cada uno suma defensores nuevos, es más largo y tiene más bifurcaciones:
+
+| Nivel | Defensores nuevos | Defensores | Rutas | Largo |
+|---|---|---:|---:|---:|
+| 1 · Caminito | barra, líder | 11 | 2 | 35 tiles |
+| 2 · Del Valle Iberlucea | sindicalista, musicalizador | 22 | 4 | 51 tiles |
+| 3 · La Bombonera | balconero (D19) | 31 | 12 | 57–65 tiles |
 - El ómnibus avanza solo. El jugador no lo maneja.
 - Defensores fijos al costado del camino, con rango, cadencia, daño y vida.
 - Barra de acciones: el jugador compra una acción con monedas y el juego la ejecuta.
@@ -48,21 +55,24 @@ Objetivo: una partida completa de 2–3 minutos, con rectángulos en vez de spri
 
 Criterio de salida: 3 personas juegan 5 partidas cada una y quieren jugar una más.
 
+Hecho el 2026-10-19:
+- ✅ Simulación pura en `frontend/src/game/sim.ts` (sin Phaser), con 39 tests.
+- ✅ Niveles en `frontend/src/data/levels.json`, validados por test (grafo, tramos rectos,
+  defensores fuera del camino, curva de dificultad).
+- ✅ Bot de balance (`npm run balance`): juega cada ruta de cada nivel sin acciones y con
+  acciones. Los tests de `autoplay.test.ts` fallan si un cambio rompe la curva.
+- ✅ Menú con armado del mazo y selección de nivel. Partida con HUD, mazo, flechas de
+  bifurcación, modo debug, x2 y pausa.
+- ⏳ Playtest con 3 personas.
+
 ## Fase 2 — Progresión y mejoras
 
 - Progresión entre partidas: desbloquear y subir de nivel acciones, y mejorar el ómnibus
   (vida, blindaje, ataque básico).
-- Pantalla de armado del mazo de 4.
-- Coeficientes iniciales acción × defensor (borrador, se ajustan en playtest):
-
-| Acción | Barra | Líder | Sindicalista | Musicalizador |
-|---|---:|---:|---:|---:|
-| Bajar unidades propias | 1,5 | 0,7 | 0,5 | 1,0 |
-| Llamar unidades exteriores | 1,2 | 1,0 | 0,5 | 1,2 |
-| Presidente de la FIFA | 0,5 | 0,8 | 1,5 | 1,0 |
-| Coimear al comisario | 0,7 | 1,5 | 1,2 | 0,7 |
-| Cortar la luz | 1,0 | 1,0 | 0,7 | 1,5 |
-| Jueguitos del famoso | 1,3 | 1,0 | 0,5 | 1,2 |
+- ✅ Pantalla de armado del mazo de 4 (adelantada a la Fase 1).
+- Desbloqueo de niveles en orden (en la Fase 1 están todos abiertos para probar).
+- Coeficientes acción × defensor: se ajustan en playtest.
+Los coeficientes viven en `frontend/src/data/balance.json` (fuente de verdad).
 
 - Persistencia local primero (localStorage). El backend llega en la Fase 4.
 
@@ -97,7 +107,7 @@ personalizarlo, o contratar un ilustrador por piezas (ver D7).
 
 ## Fuera de alcance del MVP
 
-- Más de un nivel o más de un vehículo.
+- Más de 3 niveles o más de un vehículo.
 - Multijugador o modo en el que otro jugador arma las defensas.
 - Compras con dinero real.
 - App nativa y versión mobile.

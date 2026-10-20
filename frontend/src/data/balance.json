@@ -1,21 +1,21 @@
 {
   "bus": {
     "maxHp": 1000,
-    "speedTilesPerSec": 0.6,
+    "speedTilesPerSec": 0.45,
     "basicAttack": {
-      "damage": 8,
+      "damage": 14,
       "rangeTiles": 2.5,
-      "cooldownMs": 800
+      "cooldownMs": 600
     }
   },
   "defenders": {
     "barra": {
       "name": "Barra brava",
-      "hp": 40,
+      "hp": 30,
       "damage": 6,
       "rangeTiles": 2,
       "cooldownMs": 700,
-      "reward": 5
+      "reward": 10
     },
     "lider": {
       "name": "Líder de la barra",
@@ -23,7 +23,7 @@
       "damage": 25,
       "rangeTiles": 3,
       "cooldownMs": 1500,
-      "reward": 20
+      "reward": 30
     },
     "sindicalista": {
       "name": "Sindicalista",
@@ -31,7 +31,7 @@
       "damage": 0,
       "rangeTiles": 2.5,
       "cooldownMs": 1000,
-      "reward": 15,
+      "reward": 20,
       "slowFactor": 0.5
     },
     "musicalizador": {
@@ -40,46 +40,66 @@
       "damage": 0,
       "rangeTiles": 3,
       "cooldownMs": 1000,
-      "reward": 15,
+      "reward": 20,
       "buffMultiplier": 1.3
+    },
+    "balconero": {
+      "name": "Balconero",
+      "hp": 90,
+      "damage": 14,
+      "rangeTiles": 4.5,
+      "cooldownMs": 1600,
+      "reward": 25
     }
   },
   "actions": {
     "bajar_hinchas": {
       "name": "Bajar hinchas del bondi",
-      "cost": 30,
+      "kind": "area_damage",
+      "cost": 20,
       "cooldownMs": 6000,
-      "power": 60
+      "power": 60,
+      "radiusTiles": 3
     },
     "refuerzos": {
       "name": "Llamar refuerzos",
-      "cost": 50,
+      "kind": "area_damage",
+      "cost": 40,
       "cooldownMs": 10000,
-      "power": 90
+      "power": 90,
+      "radiusTiles": 4.5
     },
     "presidente_fifa": {
       "name": "Llamar al presidente de la FIFA",
-      "cost": 80,
+      "kind": "single_damage",
+      "cost": 60,
       "cooldownMs": 20000,
-      "power": 120
+      "power": 220,
+      "radiusTiles": 6
     },
     "coimear_comisario": {
       "name": "Coimear al comisario",
-      "cost": 60,
+      "kind": "single_stun",
+      "cost": 45,
       "cooldownMs": 15000,
-      "power": 100
+      "power": 8000,
+      "radiusTiles": 6
     },
     "cortar_luz": {
       "name": "Cortar la luz del barrio",
-      "cost": 70,
+      "kind": "area_stun",
+      "cost": 55,
       "cooldownMs": 18000,
-      "power": 50
+      "power": 5000,
+      "radiusTiles": 6
     },
     "jueguitos": {
       "name": "Jueguitos del famoso",
-      "cost": 40,
+      "kind": "area_stun",
+      "cost": 30,
       "cooldownMs": 12000,
-      "power": 40
+      "power": 6000,
+      "radiusTiles": 3
     }
   },
   "coefficients": {
@@ -87,38 +107,50 @@
       "barra": 1.5,
       "lider": 0.7,
       "sindicalista": 0.5,
-      "musicalizador": 1.0
+      "musicalizador": 1.0,
+      "balconero": 0.4
     },
     "refuerzos": {
       "barra": 1.2,
       "lider": 1.0,
       "sindicalista": 0.5,
-      "musicalizador": 1.2
+      "musicalizador": 1.2,
+      "balconero": 0.8
     },
     "presidente_fifa": {
       "barra": 0.5,
       "lider": 0.8,
       "sindicalista": 1.5,
-      "musicalizador": 1.0
+      "musicalizador": 1.0,
+      "balconero": 1.0
     },
     "coimear_comisario": {
       "barra": 0.7,
       "lider": 1.5,
       "sindicalista": 1.2,
-      "musicalizador": 0.7
+      "musicalizador": 0.7,
+      "balconero": 1.0
     },
     "cortar_luz": {
       "barra": 1.0,
       "lider": 1.0,
       "sindicalista": 0.7,
-      "musicalizador": 1.5
+      "musicalizador": 1.5,
+      "balconero": 1.3
     },
     "jueguitos": {
       "barra": 1.3,
       "lider": 1.0,
       "sindicalista": 0.5,
-      "musicalizador": 1.2
+      "musicalizador": 1.2,
+      "balconero": 0.6
     }
   },
-  "deckSize": 4
+  "deckSize": 4,
+  "defaultDeck": [
+    "bajar_hinchas",
+    "refuerzos",
+    "coimear_comisario",
+    "cortar_luz"
+  ]
 }

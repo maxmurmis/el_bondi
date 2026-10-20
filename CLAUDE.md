@@ -1,14 +1,14 @@
 # El Bondi (con vos a todas partes) — Guía para agentes
 
 Juego web de tower defense invertido: el ómnibus de River atraviesa La Boca bajo el ataque de
-las defensas de Boca.
+las defensas de Boca. La estructura del repo está en el [`README.md`](README.md).
 
 Antes de tocar código, leer:
-- `PROJECT_CONTEXT.md`: qué es el juego y el alcance del MVP.
-- `plan.md`: fases y estado.
-- `DECISIONES.md`: preguntas abiertas. No asumir una respuesta: si una tarea depende de una
+- `docs/PROJECT_CONTEXT.md`: qué es el juego y el alcance del MVP.
+- `docs/plan.md`: fases y estado.
+- `docs/DECISIONES.md`: preguntas abiertas. No asumir una respuesta: si una tarea depende de una
   decisión abierta, preguntar.
-- `DECISIONES_TECNICAS.md`: lo que ya está decidido.
+- `docs/DECISIONES_TECNICAS.md`: lo que ya está decidido, incluida la arquitectura del cliente.
 
 ## Sobre Max
 
@@ -18,13 +18,20 @@ temas, explicar el porqué de cada propuesta y ofrecer el camino más simple.
 ## Reglas de trabajo
 
 - Optimizar por: jugable > correcto > claro > lindo.
-- Los números de balance viven en `frontend/src/data/balance.json`, nunca hardcodeados en la lógica.
+- La lógica de juego vive en `frontend/src/game/` y no importa Phaser. Las escenas solo dibujan.
+- Los números de balance viven en `frontend/src/data/balance.json` y los mapas en
+  `frontend/src/data/levels.json`, nunca hardcodeados en la lógica.
+- Después de tocar `balance.json` o `levels.json`, correr `npm run balance` y `npm test`. Los
+  tests de `autoplay.test.ts` cuidan la curva de dificultad: se cambian a propósito, nunca para
+  apagar un rojo.
+- Con cada cambio de lógica de juego, sumar tests (Vitest).
+- Antes de commitear: `npm run lint`, `npm test` y `npm run build` en `frontend/`.
 - Cambios chicos y revisables. Sin refactors "de paso".
-- Con cada cambio de lógica de juego, sumar tests unitarios (Vitest).
-- Si una decisión cambia, actualizar `DECISIONES_TECNICAS.md` y `PROJECT_CONTEXT.md` en el mismo cambio.
+- Si una decisión cambia, actualizar `docs/DECISIONES_TECNICAS.md` y `docs/PROJECT_CONTEXT.md`
+  en el mismo cambio. Si cambia la estructura del repo, actualizar el `README.md`.
 
-## Backend (cuando exista)
+## Backend (Fase 4, todavía no existe)
 
-- FastAPI + SQLAlchemy async + Alembic, igual que `~/Desktop/prode_2026/backend`.
+- FastAPI + SQLAlchemy async + Alembic en `backend/`, con el molde del repo del Prode 2026.
 - Las compras y la moneda se escriben solo desde el backend, nunca desde el cliente.
 - Nada de secretos en el cliente.

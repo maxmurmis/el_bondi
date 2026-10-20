@@ -9,8 +9,9 @@ Las preguntas todavía abiertas están en [`DECISIONES.md`](DECISIONES.md).
 
 - Nombre (D14, provisorio): **El Bondi (con vos a todas partes)**.
 - Vehículo: ómnibus de River Plate.
-- Nivel: una calle de La Boca, de punta a punta.
-- Defensores: barra brava, líder de la barra, sindicalista y musicalizador.
+- Niveles: 3, todos en La Boca con el ómnibus de River. Cada nivel suma defensores nuevos y
+  más difíciles, y un camino más largo y más intrincado.
+- Defensores: barra brava, líder de la barra, sindicalista, musicalizador y balconero (D19).
 - Victoria: el ómnibus llega al final con vida. Derrota: la vida llega a 0.
 - Duración de una partida: 2–3 minutos (D4).
 
@@ -35,6 +36,15 @@ Las preguntas todavía abiertas están en [`DECISIONES.md`](DECISIONES.md).
 - **Coeficiente de efectividad**: cada acción tiene un coeficiente contra cada tipo de
   defensor. La tabla vive en `frontend/src/data/balance.json`.
 
+Cómo resuelve cada acción (campo `kind` en `balance.json`):
+
+| kind | Efecto |
+|---|---|
+| `area_damage` | Daño a todos los defensores en el radio del bondi: poder × coeficiente |
+| `single_damage` | Daño al defensor del radio donde rinde más |
+| `area_stun` | Aturde a todos en el radio: duración = poder × coeficiente (ms) |
+| `single_stun` | Aturde al defensor más peligroso del radio |
+
 Catálogo inicial de acciones (lista de Max; nombres y efectos se ajustan en playtest):
 
 | Acción | Tipo | Idea de efecto |
@@ -45,6 +55,15 @@ Catálogo inicial de acciones (lista de Max; nombres y efectos se ajustan en pla
 | Coimear al comisario | Escritorio | Neutraliza al defensor más fuerte por un tiempo |
 | Cortar la luz del barrio | Área | Todos los defensores pierden precisión o cadencia |
 | Jugador famoso haciendo jueguitos | Distracción | Los defensores cercanos dejan de atacar un rato |
+
+## Arquitectura del cliente
+
+- `frontend/src/game/`: lógica pura en TypeScript, sin Phaser. Determinista con semilla.
+  Se testea con Vitest y se balancea con un bot (`npm run balance`).
+- `frontend/src/scenes/`: escenas de Phaser que leen el estado y lo dibujan.
+- `frontend/src/data/`: `balance.json` (números) y `levels.json` (mapas). Los dos se validan por test.
+- La dificultad de un nivel sale sobre todo de sus defensores y su camino. Los multiplicadores
+  `difficulty.hpMultiplier` y `damageMultiplier` son ajuste fino.
 
 ## Arte y tono (D5–D8)
 

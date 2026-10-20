@@ -1,27 +1,91 @@
 # El Bondi (con vos a todas partes)
 
-Tower defense invertido con ambientación futbolera argentina. MVP: el ómnibus de River entra a
-La Boca y tiene que llegar al final de la calle mientras lo atacan las defensas de Boca.
+Juego web de **tower defense invertido** con ambientación futbolera argentina y estética de
+Clash of Clans. El jugador no pone las torres: acompaña al ómnibus de River Plate, que avanza
+solo por las calles de La Boca mientras las defensas de Boca Juniors lo atacan.
 
-## Documentación
+El ómnibus tiene un ataque básico débil. Cada defensor derrotado da monedas, y el jugador las
+gasta en un mazo de 4 acciones: bajar hinchas del bondi, llamar refuerzos, coimear al comisario,
+cortar la luz del barrio y más. Cada acción rinde distinto contra cada tipo de defensor. En las
+bifurcaciones, el jugador elige la rama; si no elige, el bondi elige al azar.
 
-- [Contexto del proyecto](PROJECT_CONTEXT.md)
-- [Plan del MVP](plan.md)
-- [Decisiones abiertas](DECISIONES.md)
-- [Decisiones técnicas](DECISIONES_TECNICAS.md)
-- [Referencias visuales](referencias/)
+El nivel se gana cuando el bondi llega al final de la calle con vida.
 
-## Desarrollo local
+**Estado:** Fase 1 (prototipo gris jugable, 3 niveles). Ver [`docs/plan.md`](docs/plan.md).
 
-Cliente (Vite + Phaser 3 + TypeScript):
+## Estructura del repo
+
+```
+el_bondi/
+├── README.md                    ← este archivo
+├── CLAUDE.md                    ← reglas para agentes de IA que trabajan en el repo
+├── docs/
+│   ├── PROJECT_CONTEXT.md       ← qué es el juego, alcance del MVP, stack
+│   ├── plan.md                  ← plan por fases, con estado y progreso
+│   ├── DECISIONES.md            ← preguntas abiertas (se borran al responderse)
+│   └── DECISIONES_TECNICAS.md   ← decisiones tomadas y reglas del juego
+├── referencias/                 ← imágenes de referencia (no se usan en el juego)
+│   ├── sprites/                 ← ómnibus, barras, sindicalista
+│   └── nivel/                   ← Caminito y la Bombonera, para el level design
+└── frontend/                    ← el juego (TypeScript + Vite + Phaser 3)
+    ├── index.html
+    ├── package.json
+    ├── scripts/
+    │   └── balance-report.ts    ← `npm run balance`: el bot juega cada ruta de cada nivel
+    └── src/
+        ├── main.ts              ← arranque de Phaser y atajos de URL (?nivel=N, ?demo)
+        ├── data/                ← datos del juego, sin código
+        │   ├── balance.json     ← stats de bondi, defensores y acciones; coeficientes
+        │   └── levels.json      ← mapas: nodos, tramos, bifurcaciones y defensores
+        ├── game/                ← lógica pura, sin Phaser (testeable y determinista)
+        │   ├── sim.ts           ← la simulación: movimiento, ataques, acciones, resultado
+        │   ├── levels.ts        ← carga y validación de niveles, rutas
+        │   ├── balance.ts       ← tipos y validación de balance.json
+        │   ├── autoplay.ts      ← bots para balancear (idle y greedy)
+        │   ├── iso.ts           ← proyección isométrica
+        │   ├── rng.ts           ← azar con semilla
+        │   └── *.test.ts        ← tests de Vitest
+        └── scenes/              ← dibujo e input con Phaser
+            ├── MenuScene.ts     ← armado del mazo y selección de nivel
+            ├── GameScene.ts     ← la partida: mapa, HUD, mazo, flechas de bifurcación
+            └── theme.ts         ← colores y formas provisorias (los sprites llegan en la Fase 3)
+```
+
+En la Fase 4 se suma `backend/` (FastAPI en Cloud Run + Supabase Postgres).
+
+## Cómo jugar en local
+
+Requiere Node 22.
 
 ```bash
 cd frontend
 npm install
-npm run dev     # http://localhost:5173
-npm test        # Vitest
-npm run lint    # ESLint
-npm run build   # tsc + vite build
+npm run dev        # abre http://localhost:5173
 ```
 
-Los números del juego viven en `frontend/src/data/balance.json`.
+Atajos de URL para desarrollo:
+- `http://localhost:5173/?nivel=2` entra directo al nivel 2.
+- `http://localhost:5173/?nivel=3&demo` hace jugar al bot.
+
+Controles en la partida: `1`–`4` usan las acciones del mazo · click en una flecha elige la rama ·
+`D` modo debug (rangos) · `F` velocidad x2 · `P` pausa · `R` reiniciar · `Esc` menú.
+
+## Comandos
+
+| Comando (en `frontend/`) | Qué hace |
+|---|---|
+| `npm run dev` | Servidor de desarrollo |
+| `npm test` | Tests de Vitest (lógica, niveles y curva de dificultad) |
+| `npm run lint` | ESLint |
+| `npm run build` | Chequeo de tipos + build de producción en `dist/` |
+| `npm run balance` | Reporte de balance: resultado del bot en cada ruta de cada nivel |
+
+## Stack
+
+- Cliente: TypeScript + Vite + Phaser 3, solo desktop web, hosteado en Vercel.
+- Backend (Fase 4): FastAPI en Cloud Run + Supabase Postgres, login con Google.
+
+## Nota sobre marcas
+
+El juego es una parodia: no usa escudos, sponsors ni caras de personas reales. Las imágenes de
+`referencias/` son material de inspiración y no se publican dentro del juego.

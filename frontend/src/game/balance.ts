@@ -1,6 +1,8 @@
 import raw from '../data/balance.json';
 
-export type DefenderId = 'barra' | 'lider' | 'sindicalista' | 'musicalizador';
+export type DefenderId = 'barra' | 'lider' | 'sindicalista' | 'musicalizador' | 'balconero';
+
+export const DEFENDER_IDS: DefenderId[] = ['barra', 'lider', 'sindicalista', 'musicalizador', 'balconero'];
 
 export interface DefenderStats {
   name: string;
@@ -13,11 +15,23 @@ export interface DefenderStats {
   buffMultiplier?: number;
 }
 
+/**
+ * How an action resolves:
+ * - area_damage: every defender within radius of the bus takes power × coefficient.
+ * - single_damage: the defender within radius with the highest effect takes it.
+ * - area_stun / single_stun: same targeting, but power is a stun duration in ms.
+ */
+export type ActionKind = 'area_damage' | 'single_damage' | 'area_stun' | 'single_stun';
+
+export const ACTION_KINDS: ActionKind[] = ['area_damage', 'single_damage', 'area_stun', 'single_stun'];
+
 export interface ActionStats {
   name: string;
+  kind: ActionKind;
   cost: number;
   cooldownMs: number;
   power: number;
+  radiusTiles: number;
 }
 
 export interface Balance {
@@ -30,14 +44,17 @@ export interface Balance {
   actions: Record<string, ActionStats>;
   coefficients: Record<string, Record<DefenderId, number>>;
   deckSize: number;
+  defaultDeck: string[];
 }
-
-export const DEFENDER_IDS: DefenderId[] = ['barra', 'lider', 'sindicalista', 'musicalizador'];
 
 /** Return the list of problems in a balance table; empty means valid. */
 export function validateBalance(b: Balance): string[] {
   const problems: string[] = [];
-  for (const actionId of Object.keys(b.actions)) {
+  for (const d of DEFENDER_IDS) {
+    if (!b.defenders[d]) problems.push(`defensor ${d} sin stats`);
+  }
+  for (const [actionId, action] of Object.entries(b.actions)) {
+    if (!ACTION_KINDS.includes(action.kind)) problems.push(`acción ${actionId} con kind inválido`);
     const row = b.coefficients[actionId];
     if (!row) {
       problems.push(`acción ${actionId} sin coeficientes`);
@@ -52,6 +69,10 @@ export function validateBalance(b: Balance): string[] {
     if (!b.actions[actionId]) problems.push(`coeficientes de acción inexistente ${actionId}`);
   }
   if (b.deckSize > Object.keys(b.actions).length) problems.push('deckSize mayor que las acciones');
+  if (b.defaultDeck.length !== b.deckSize) problems.push('defaultDeck no tiene deckSize acciones');
+  for (const a of b.defaultDeck) {
+    if (!b.actions[a]) problems.push(`defaultDeck con acción inexistente ${a}`);
+  }
   return problems;
 }
 
