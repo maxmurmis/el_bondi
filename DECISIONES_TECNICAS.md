@@ -29,7 +29,7 @@ Las preguntas todavía abiertas están en [`DECISIONES.md`](DECISIONES.md).
 - **Progresión entre partidas (D16)**: se mejoran las dos cosas. Las acciones se desbloquean y
   suben de nivel (más efecto, menos costo). El ómnibus sube vida, blindaje y su ataque básico.
 - **Coeficiente de efectividad**: cada acción tiene un coeficiente contra cada tipo de
-  defensor. La tabla vive en `data/balance.json`.
+  defensor. La tabla vive en `frontend/src/data/balance.json`.
 
 Catálogo inicial de acciones (lista de Max; nombres y efectos se ajustan en playtest):
 

@@ -18,7 +18,7 @@ temas, explicar el porqué de cada propuesta y ofrecer el camino más simple.
 ## Reglas de trabajo
 
 - Optimizar por: jugable > correcto > claro > lindo.
-- Los números de balance viven en `data/balance.json`, nunca hardcodeados en la lógica.
+- Los números de balance viven en `frontend/src/data/balance.json`, nunca hardcodeados en la lógica.
 - Cambios chicos y revisables. Sin refactors "de paso".
 - Con cada cambio de lógica de juego, sumar tests unitarios (Vitest).
 - Si una decisión cambia, actualizar `DECISIONES_TECNICAS.md` y `PROJECT_CONTEXT.md` en el mismo cambio.

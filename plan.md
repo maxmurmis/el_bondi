@@ -13,7 +13,7 @@ números se prueban con cuadrados de colores.
 
 | Fase | Estado | Progreso |
 |---|---|---|
-| 0. Decisiones y setup | en curso | 80 % |
+| 0. Decisiones y setup | hecha (2026-10-19) | 100 % |
 | 1. Prototipo gris (core loop) | pendiente | 0 % |
 | 2. Progresión y mejoras | pendiente | 0 % |
 | 3. Arte y sonido | pendiente | 0 % |
@@ -23,8 +23,9 @@ números se prueban con cuadrados de colores.
 ## Fase 0 — Decisiones y setup
 
 - Decisiones D1–D11, D13 y D15–D18 cerradas el 2026-10-19 (ver `DECISIONES_TECNICAS.md`).
-- Crear el repo git, el scaffold Vite + Phaser + TypeScript y el lint.
-- Escribir `DECISIONES_TECNICAS.md` con lo que se decidió.
+- ✅ Repo git, scaffold Vite + Phaser 3 + TypeScript en `frontend/`, ESLint y Vitest.
+- ✅ `frontend/src/data/balance.json` con stats, acciones y coeficientes, validado por test.
+- ✅ `DECISIONES_TECNICAS.md` con lo que se decidió.
 
 ## Fase 1 — Prototipo gris (el core loop)
 
@@ -38,7 +39,7 @@ Objetivo: una partida completa de 2–3 minutos, con rectángulos en vez de spri
 - Mazo de 4 acciones, cada una con costo y recarga.
 - Coeficiente de efectividad acción × defensor.
 - Vida del ómnibus, condición de victoria y de derrota.
-- Datos de balance en **un archivo JSON** (`data/balance.json`), no en el código. Así se ajusta
+- Datos de balance en **un archivo JSON** (`frontend/src/data/balance.json`), no en el código. Así se ajusta
   el juego sin tocar lógica.
 - Modo debug: mostrar rangos, vida y DPS en pantalla.
 

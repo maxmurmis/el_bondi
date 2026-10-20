@@ -13,4 +13,15 @@ La Boca y tiene que llegar al final de la calle mientras lo atacan las defensas 
 
 ## Desarrollo local
 
-Todavía no hay código. El scaffold (Vite + Phaser + TypeScript) se crea en la Fase 0.
+Cliente (Vite + Phaser 3 + TypeScript):
+
+```bash
+cd frontend
+npm install
+npm run dev     # http://localhost:5173
+npm test        # Vitest
+npm run lint    # ESLint
+npm run build   # tsc + vite build
+```
+
+Los números del juego viven en `frontend/src/data/balance.json`.

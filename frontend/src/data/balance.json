@@ -1,0 +1,124 @@
+{
+  "bus": {
+    "maxHp": 1000,
+    "speedTilesPerSec": 0.6,
+    "basicAttack": {
+      "damage": 8,
+      "rangeTiles": 2.5,
+      "cooldownMs": 800
+    }
+  },
+  "defenders": {
+    "barra": {
+      "name": "Barra brava",
+      "hp": 40,
+      "damage": 6,
+      "rangeTiles": 2,
+      "cooldownMs": 700,
+      "reward": 5
+    },
+    "lider": {
+      "name": "Líder de la barra",
+      "hp": 160,
+      "damage": 25,
+      "rangeTiles": 3,
+      "cooldownMs": 1500,
+      "reward": 20
+    },
+    "sindicalista": {
+      "name": "Sindicalista",
+      "hp": 100,
+      "damage": 0,
+      "rangeTiles": 2.5,
+      "cooldownMs": 1000,
+      "reward": 15,
+      "slowFactor": 0.5
+    },
+    "musicalizador": {
+      "name": "Musicalizador",
+      "hp": 120,
+      "damage": 0,
+      "rangeTiles": 3,
+      "cooldownMs": 1000,
+      "reward": 15,
+      "buffMultiplier": 1.3
+    }
+  },
+  "actions": {
+    "bajar_hinchas": {
+      "name": "Bajar hinchas del bondi",
+      "cost": 30,
+      "cooldownMs": 6000,
+      "power": 60
+    },
+    "refuerzos": {
+      "name": "Llamar refuerzos",
+      "cost": 50,
+      "cooldownMs": 10000,
+      "power": 90
+    },
+    "presidente_fifa": {
+      "name": "Llamar al presidente de la FIFA",
+      "cost": 80,
+      "cooldownMs": 20000,
+      "power": 120
+    },
+    "coimear_comisario": {
+      "name": "Coimear al comisario",
+      "cost": 60,
+      "cooldownMs": 15000,
+      "power": 100
+    },
+    "cortar_luz": {
+      "name": "Cortar la luz del barrio",
+      "cost": 70,
+      "cooldownMs": 18000,
+      "power": 50
+    },
+    "jueguitos": {
+      "name": "Jueguitos del famoso",
+      "cost": 40,
+      "cooldownMs": 12000,
+      "power": 40
+    }
+  },
+  "coefficients": {
+    "bajar_hinchas": {
+      "barra": 1.5,
+      "lider": 0.7,
+      "sindicalista": 0.5,
+      "musicalizador": 1.0
+    },
+    "refuerzos": {
+      "barra": 1.2,
+      "lider": 1.0,
+      "sindicalista": 0.5,
+      "musicalizador": 1.2
+    },
+    "presidente_fifa": {
+      "barra": 0.5,
+      "lider": 0.8,
+      "sindicalista": 1.5,
+      "musicalizador": 1.0
+    },
+    "coimear_comisario": {
+      "barra": 0.7,
+      "lider": 1.5,
+      "sindicalista": 1.2,
+      "musicalizador": 0.7
+    },
+    "cortar_luz": {
+      "barra": 1.0,
+      "lider": 1.0,
+      "sindicalista": 0.7,
+      "musicalizador": 1.5
+    },
+    "jueguitos": {
+      "barra": 1.3,
+      "lider": 1.0,
+      "sindicalista": 0.5,
+      "musicalizador": 1.2
+    }
+  },
+  "deckSize": 4
+}
