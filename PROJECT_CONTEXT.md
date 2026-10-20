@@ -1,0 +1,48 @@
+# Superclásico TD — Contexto del proyecto
+
+## Qué es
+
+Un juego web de **tower defense invertido**. El jugador no pone las torres: maneja el vehículo que
+avanza por un camino mientras las torres lo atacan. La estética imita a Clash of Clans: 2.5D
+isométrico, personajes cabezones, colores saturados, animaciones exageradas y con humor.
+
+La ambientación es el fútbol argentino.
+
+## El MVP
+
+- **Vehículo**: el ómnibus de River Plate (referencia: `referencias/sprites/omnibus-river.png`).
+- **Nivel**: el ómnibus entra al barrio de La Boca y atraviesa una calle hasta el final
+  (referencias: `referencias/nivel/`). Caminito con las fachadas de chapa de colores, y la
+  Bombonera como hito al fondo o como meta.
+- **Defensores de Boca** (las "torres"):
+
+| Defensor | Rol de juego | Referencia |
+|---|---|---|
+| Barra brava | Soldado raso: barato, numeroso, daño bajo a corta distancia | `sprites/barras-boca.png` |
+| Líder de la barra | Gordo con escopeta: mucho daño, lento, poca vida extra | `sprites/barras-boca.png` |
+| Sindicalista | Hombre trajeado: no ataca directo, frena o "bloquea" el ómnibus (piquete, papeleo) | `sprites/sindicalista.png` |
+| Musicalizador | Gordo con bombo: buffea a los defensores cercanos (más cadencia o daño) | — |
+
+- **Victoria**: el ómnibus llega al final de la calle con vida > 0.
+- **Derrota**: la vida del ómnibus llega a 0.
+- **Progresión**: entre partidas, el jugador mejora el ómnibus con armas nuevas. Cada arma es
+  mejor contra un tipo de defensor.
+
+## Para quién y por qué
+
+Proyecto personal de Max. Max sabe de backend e infraestructura, no de diseño de juegos ni de
+arte 3D. Por eso el plan evita el modelado 3D: los assets son sprites 2D con look 2.5D.
+
+## Stack (propuesto, ver `DECISIONES.md`)
+
+- Cliente: TypeScript + Vite + **Phaser 3** (motor 2D para web).
+- Backend: **Supabase** (Auth, Postgres, Storage) para cuentas, progreso y mejoras.
+- Hosting: el cliente es estático. GCP (Cloud Storage + Cloud CDN, o Cloud Run) o Vercel.
+- Lógica de juego: corre en el cliente. El servidor guarda progreso y valida las compras.
+
+## Documentos
+
+- [`plan.md`](plan.md): plan por fases del MVP.
+- [`DECISIONES.md`](DECISIONES.md): preguntas abiertas para Max, ordenadas por cuánto bloquean.
+- [`DECISIONES_TECNICAS.md`](DECISIONES_TECNICAS.md): decisiones ya tomadas (vacío hasta cerrar las preguntas).
+- [`referencias/`](referencias/): imágenes de referencia para sprites y level design.
