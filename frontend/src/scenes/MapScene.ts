@@ -55,7 +55,7 @@ export class MapScene extends Phaser.Scene {
 
     this.add.rectangle(0, 0, w, 60, 0x000000, 0.55).setOrigin(0);
     this.add.text(24, 14, 'La Boca', { fontFamily: FONT, fontSize: '26px', color: COLORS.text, fontStyle: 'bold' });
-    this.add.text(w - 24, 14, money(progression.currency.symbol, p.dollars), { fontFamily: FONT, fontSize: '26px', color: COLORS.gold, fontStyle: 'bold' }).setOrigin(1, 0);
+    this.add.text(w - 24, 14, money(progression.currency.symbol, p.pesos), { fontFamily: FONT, fontSize: '26px', color: COLORS.gold, fontStyle: 'bold' }).setOrigin(1, 0);
     this.add.rectangle(0, h - 110, w, 110, 0x000000, 0.6).setOrigin(0);
     this.info = this.add.text(24, h - 98, '', { fontFamily: FONT, fontSize: '17px', color: COLORS.text, lineSpacing: 6 });
 

@@ -31,7 +31,7 @@ export const ASSET_SPECS: AssetSpec[] = [
   { key: 'logo', file: 'ui/logo.png', width: 1200, height: 400, transparent: true, description: 'Logo "El Bondi" con el subtítulo "con vos a todas partes"' },
   { key: 'mapa_barrio', file: 'ui/mapa_barrio.png', width: 1280, height: 720, transparent: false, description: 'Mapa ilustrado de La Boca para elegir nivel' },
   { key: 'fondo_menu', file: 'ui/fondo_menu.png', width: 1280, height: 720, transparent: false, description: 'Fondo del menú principal' },
-  { key: 'dolar_blue', file: 'ui/dolar_blue.png', width: 128, height: 128, transparent: true, display: 28, description: 'Ícono de la moneda entre partidas' },
+  { key: 'pesos', file: 'ui/pesos.png', width: 128, height: 128, transparent: true, display: 28, description: 'Ícono de la plata: billetes de pesos' },
 
   { key: 'bondi_se', file: 'bondi/bondi_se.png', width: 768, height: 576, transparent: true, display: 70, description: 'Ómnibus mirando abajo-derecha (sureste)' },
   { key: 'bondi_ne', file: 'bondi/bondi_ne.png', width: 768, height: 576, transparent: true, display: 70, description: 'Ómnibus mirando arriba-derecha (noreste)' },

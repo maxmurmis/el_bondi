@@ -35,7 +35,7 @@ provisoria de hoy.
 | `ui/logo.png` | 1200×400 | transparente | Logo del menú |
 | `ui/fondo_menu.png` | 1280×720 | opaco | Fondo del menú principal |
 | `ui/mapa_barrio.png` | 1280×720 | opaco | Mapa de La Boca para elegir nivel |
-| `ui/dolar_blue.png` | 128×128 | transparente | Ícono de la plata |
+| `ui/pesos.png` | 128×128 | transparente | Ícono de la plata |
 | `bondi/bondi_se.png` | 768×576 | transparente | El bondi yendo hacia abajo a la derecha |
 | `bondi/bondi_ne.png` | 768×576 | transparente | El bondi yendo hacia arriba a la derecha |
 | `defensores/<tipo>.png` × 5 | 512×512 | transparente | barra, lider, sindicalista, musicalizador, balconero |
@@ -213,10 +213,10 @@ medalla. Lienzo final 256×256 px cada uno.
 ## Prompt 7 — Ícono de la plata
 
 ```
-"ui/dolar_blue.png" (128×128, fondo transparente): un billete de dólar caricaturesco de color
-AZUL (el "dólar blue" argentino), un poco doblado, con un brillo. Estilo de ícono de moneda de
-Clash of Clans. Sin caras de personas reales en el billete: en el centro va un micro rojo
-chiquito.
+"ui/pesos.png" (128×128, fondo transparente): un fajo chico de billetes de pesos argentinos
+caricaturescos, de colores, atados con una gomita, con un brillo. Estilo de ícono de moneda de
+Clash of Clans. Sin caras de personas reales ni diseños de billetes reales: en el centro de
+cada billete va un micro rojo chiquito y el signo $.
 ```
 
 ## Prompt 8 — Logo
@@ -269,7 +269,7 @@ listá cada archivo con su tamaño en píxeles y si tiene transparencia, y avisa
 de esta lista:
 
 ui/logo.png 1200×400 · ui/fondo_menu.png 1280×720 · ui/mapa_barrio.png 1280×720 ·
-ui/dolar_blue.png 128×128 · bondi/bondi_se.png 768×576 · bondi/bondi_ne.png 768×576 ·
+ui/pesos.png 128×128 · bondi/bondi_se.png 768×576 · bondi/bondi_ne.png 768×576 ·
 defensores/barra.png, lider.png, sindicalista.png, musicalizador.png, balconero.png 512×512 ·
 escenario/suelo_1.png, suelo_2.png, calle.png 256×128 · escenario/casa_1.png, casa_2.png,
 casa_3.png 512×640 · escenario/farol.png 256×512 · escenario/bombonera.png 1024×768 ·

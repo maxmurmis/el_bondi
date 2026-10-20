@@ -38,7 +38,7 @@ export class OptionsScene extends Phaser.Scene {
     button(this, barX - 70, 196, 50, 36, '−', () => setFromPointer(barX + barW * (s.volume - 0.1)), { fontSize: 22 });
     button(this, barX + barW + 100, 196, 50, 36, '+', () => setFromPointer(barX + barW * (s.volume + 0.1)), { fontSize: 22 });
 
-    this.add.text(280, 300, 'Música (cumbia)', { fontFamily: FONT, fontSize: '24px', color: COLORS.text });
+    this.add.text(280, 300, 'Música', { fontFamily: FONT, fontSize: '24px', color: COLORS.text });
     button(this, 480, 290, 200, 48, s.musicOn ? '🔊 Prendida' : '🔇 Apagada', () => {
       music.unlock();
       setSettings(this, { ...getSettings(this), musicOn: !getSettings(this).musicOn });

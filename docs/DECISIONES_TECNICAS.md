@@ -65,6 +65,15 @@ Catálogo inicial de acciones (lista de Max; nombres y efectos se ajustan en pla
 - Los tres valores están por tipo en `balance.json`: `speedTilesPerSec`, `leashTiles` y
   `revealTiles`.
 
+## Acciones: animación y efecto
+
+- Cada acción tiene `delayMs` en `balance.json`: el tiempo entre usarla y que haga efecto.
+  Los objetivos se fijan al usarla. Si un objetivo muere antes, se saltea.
+- La animación de cada acción (`frontend/src/scenes/actionFx.ts`) llega justo a ese tiempo.
+  No hay texto con el nombre de la acción: se entiende por la animación.
+- Al ganar un nivel aparece confeti con los colores de River y un cartel con una frase icónica
+  al azar de `frontend/src/data/frases.json`.
+
 ## Pantallas y flujo
 
 ```
@@ -91,7 +100,9 @@ menú ─┬─ Jugar ─────▶ mazo ─▶ mapa del barrio ─┬─�
 
 Los números viven en `frontend/src/data/progression.json`.
 
-- Moneda entre partidas: **dólares blue** (US$). La moneda de la partida ($) no se guarda.
+- Todo es en **pesos** ($). En la partida, la plata del «bolsillo» paga las acciones y no se
+  guarda. Entre partidas, los «ahorros» pagan el taller. (Hasta el 2026-10-19 los ahorros eran
+  dólares blue; la cuenta guardada se migra sola.)
 - Pago al terminar: lo ganado en la partida × 1 si gana, × 0,5 si pierde. La primera victoria
   de cada nivel suma un bonus único.
 - Taller del bondi: vida (+15 %/nivel), blindaje (−6 % de daño/nivel) y ataque básico

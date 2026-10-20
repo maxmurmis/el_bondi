@@ -6,6 +6,8 @@ import { gridToScreen, TILE_H, TILE_W } from '../game/iso';
 import { levels, nodePoint, outgoing, type LevelDef, type Point } from '../game/levels';
 import { applyRunResult, applyUpgrades, isLevelUnlocked, progression } from '../game/progression';
 import { actionTargets, chooseBranch, createSim, drainEvents, nextFork, step, useAction, type SimState } from '../game/sim';
+import { pickFrase } from '../game/frases';
+import { playActionFx } from './actionFx';
 import { drawHouse, drawLamp, drawStadium, hasTexture, sprite } from './draw';
 import { getProgress, setProgress } from './store';
 import { COLORS, DEFENDER_LOOK, DEPTH, FONT } from './theme';
@@ -245,7 +247,7 @@ export class GameScene extends Phaser.Scene {
   private fire(id: string) {
     if (this.paused) return;
     const r = useAction(this.sim, id);
-    const msg = { cooldown: 'En recarga', no_coins: 'Faltan monedas', not_in_deck: '', finished: '', ok: '' }[r];
+    const msg = { cooldown: 'En recarga', no_coins: 'No te alcanza la plata', not_in_deck: '', finished: '', ok: '' }[r];
     if (msg) this.floatText(this.sim.bus.pos, msg, COLORS.bad);
   }
 
@@ -274,8 +276,12 @@ export class GameScene extends Phaser.Scene {
       } else if (e.kind === 'defenderKilled') {
         this.floatText(s.defenders[e.target].pos, `+$${e.reward}`, COLORS.gold);
       } else if (e.kind === 'actionUsed') {
-        this.floatText(s.bus.pos, s.balance.actions[e.action].name + '!', COLORS.good, 22);
-        for (const id of e.targets) this.flashes.push({ from: s.bus.pos, to: s.defenders[id].pos, color: 0x69f0ae, ttl: 350 });
+        playActionFx(e.action, {
+          scene: this,
+          bus: this.toScreen(s.bus.pos),
+          targets: e.targets.map((id) => this.toScreen(s.defenders[id].pos)),
+          delayMs: e.delayMs / this.speed,
+        });
       } else if (e.kind === 'forkTaken' && e.random) {
         this.floatText(s.bus.pos, '¡Al azar!', COLORS.gold, 20);
       }
@@ -449,7 +455,7 @@ export class GameScene extends Phaser.Scene {
       .join(' · ');
     const inSight = s.defenders.filter((d) => d.revealed && d.alive).length;
     this.hud.setText(
-      `${this.level.name}     $${s.coins}     ${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}     ` +
+      `${this.level.name}     Bolsillo $${s.coins}     ${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}     ` +
         `derribados ${s.kills} · a la vista ${inSight}${flags ? '     ' + flags : ''}`,
     );
     const hp = this.hpBar;
@@ -468,6 +474,51 @@ export class GameScene extends Phaser.Scene {
     }
   }
 
+  /** Victory: confetti in River colors and a pop-up with an iconic quote. */
+  private celebrate(w: number, h: number) {
+    if (!this.textures.exists('confeti')) {
+      const g = this.make.graphics({}, false);
+      g.fillStyle(0xffffff, 1).fillRect(0, 0, 10, 5);
+      g.generateTexture('confeti', 10, 5);
+      g.destroy();
+    }
+    const config = {
+      speedY: { min: 120, max: 320 },
+      speedX: { min: -90, max: 90 },
+      rotate: { start: 0, end: 540 },
+      gravityY: 120,
+      lifespan: 4200,
+      scale: { min: 0.8, max: 1.6 },
+      tint: [0xe53935, 0xffffff, 0xffd54f, 0xe53935, 0x74acdf],
+    };
+    const rain = this.add
+      .particles(0, -10, 'confeti', { ...config, x: { min: 0, max: w }, quantity: 3, frequency: 30 })
+      .setScrollFactor(0)
+      .setDepth(DEPTH.modal + 10);
+    this.time.delayedCall(2800, () => rain.stop());
+    for (const x of [w * 0.2, w * 0.8]) {
+      this.add
+        .particles(x, h * 0.75, 'confeti', { ...config, speedY: { min: -520, max: -300 }, speedX: { min: -160, max: 160 }, emitting: false })
+        .setScrollFactor(0)
+        .setDepth(DEPTH.modal + 10)
+        .explode(60);
+    }
+
+    const frase = pickFrase(Math.random());
+    const card = this.add.container(w / 2, h / 2 - 115).setScrollFactor(0).setDepth(DEPTH.modal + 5);
+    const body = this.add
+      .text(0, -10, `“${frase.texto}”`, { fontFamily: FONT, fontSize: '28px', color: '#1a1a1a', fontStyle: 'bold italic', align: 'center', wordWrap: { width: 640 } })
+      .setOrigin(0.5);
+    const author = this.add.text(0, body.height / 2 + 6, `— ${frase.autor}`, { fontFamily: FONT, fontSize: '16px', color: '#5d4037' }).setOrigin(0.5, 0);
+    const bg = this.add
+      .rectangle(0, 8, Math.max(body.width, author.width) + 60, body.height + author.height + 40, 0xffd54f)
+      .setStrokeStyle(4, 0xffffff)
+      .setAngle(-2);
+    card.add([bg, body, author]);
+    card.setScale(0);
+    this.tweens.add({ targets: card, scale: 1, duration: 450, delay: 150, ease: 'Back.easeOut' });
+  }
+
   private showEnd() {
     this.ended = true;
     const w = this.scale.width;
@@ -484,15 +535,17 @@ export class GameScene extends Phaser.Scene {
         .setOrigin(0.5)
         .setScrollFactor(0)
         .setDepth(D + 1);
-    text(h / 2 - 90, win ? '¡Llegaste! Con vos a todas partes.' : 'Te bajaron del bondi.', 40, win ? COLORS.good : COLORS.bad, true);
+    const top = win ? h / 2 - 190 : h / 2 - 90;
+    text(top, win ? '¡Llegaste!' : 'Te bajaron del bondi.', 44, win ? COLORS.good : COLORS.bad, true);
+    if (win) this.celebrate(w, h);
     text(h / 2 - 30, `Vida ${Math.round(s.bus.hp)}/${s.bus.maxHp} · derribados ${s.kills} · ${Math.round(s.timeMs / 1000)} s`, 18, COLORS.text);
     const cur = progression.currency;
     text(
       h / 2 + 4,
-      `Cobraste ${money(cur.symbol, payout.dollars)}` +
+      `Cobraste ${money(cur.symbol, payout.pesos)}` +
         (payout.firstClear ? ` (incluye ${money(cur.symbol, progression.payout.firstClearBonus[this.levelIndex])} por la primera victoria)` : '') +
         (win ? '' : ' · perdiendo se cobra la mitad') +
-        `  ·  Total: ${money(cur.symbol, progress.dollars)}`,
+        `  ·  Total: ${money(cur.symbol, progress.pesos)}`,
       18,
       COLORS.gold,
     );

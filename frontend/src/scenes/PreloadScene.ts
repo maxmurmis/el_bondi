@@ -9,7 +9,7 @@ import { COLORS, FONT } from './theme';
 /**
  * Loads the art that exists, applies settings, then routes.
  * Dev shortcuts: ?nivel=N jumps into level N · ?demo lets the bot play · ?reset wipes progress ·
- * ?plata=N adds N dollars · ?escena=<key> opens a scene.
+ * ?plata=N adds N pesos · ?escena=<key> opens a scene.
  */
 export class PreloadScene extends Phaser.Scene {
   constructor() {
@@ -29,7 +29,7 @@ export class PreloadScene extends Phaser.Scene {
     const plata = Number(params.get('plata'));
     if (plata > 0) {
       const p = getProgress(this);
-      setProgress(this, { ...p, dollars: p.dollars + plata });
+      setProgress(this, { ...p, pesos: p.pesos + plata });
     }
     const settings = getSettings(this);
     music.setVolume(settings.volume);

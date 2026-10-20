@@ -7,6 +7,7 @@ import { createRng } from './rng';
  *
  *   step(dt) ──▶ 1. move the bus along the route graph (forks: player choice or random)
  *               2. reveal: hidden defenders appear when the bus gets within their revealTiles
+ *                  land: paid actions apply their effect once their animation arrives (delayMs)
  *               3. defenders move inside their leash around home: chase the bus or wander
  *               4. defenders tick: stun timers, slow (sindicalista), buff (musicalizador), shoot
  *               5. bus basic attack on the nearest present defender in range
@@ -50,7 +51,8 @@ export type SimEvent =
   | { kind: 'defenderShot'; source: number; damage: number }
   | { kind: 'defenderRevealed'; target: number }
   | { kind: 'defenderKilled'; target: number; reward: number }
-  | { kind: 'actionUsed'; action: string; targets: number[] }
+  | { kind: 'actionUsed'; action: string; targets: number[]; delayMs: number }
+  | { kind: 'actionLanded'; action: string; targets: number[] }
   | { kind: 'forkTaken'; node: string; to: string; random: boolean };
 
 export type Outcome = 'playing' | 'victory' | 'defeat';
@@ -68,6 +70,8 @@ export interface SimState {
   actionCooldownLeft: Record<string, number>;
   choices: Record<string, string>;
   outcome: Outcome;
+  /** Actions already paid for whose effect lands when their animation arrives. */
+  pending: Array<{ action: string; targets: Array<{ id: number; effect: number }>; landsAtMs: number }>;
   events: SimEvent[];
   kills: number;
   rng: () => number;
@@ -123,6 +127,7 @@ export function createSim(level: LevelDef, opts: SimOptions = {}): SimState {
     actionCooldownLeft: Object.fromEntries(deck.map((a) => [a, 0])),
     choices: {},
     outcome: 'playing',
+    pending: [],
     events: [],
     kills: 0,
     rng: createRng(opts.seed ?? 1),
@@ -314,6 +319,7 @@ export function step(s: SimState, dtMs: number) {
     moveBus(s, dt);
     if (s.outcome !== 'playing') break;
     revealDefenders(s);
+    landActions(s);
     moveDefenders(s, dt);
     defendersAct(s, dt);
     busAttack(s, dt);
@@ -351,13 +357,28 @@ export function useAction(s: SimState, actionId: string): UseActionResult {
   if (s.coins < action.cost) return 'no_coins';
   s.coins -= action.cost;
   s.actionCooldownLeft[actionId] = action.cooldownMs;
-  const targets = actionTargets(s, actionId);
-  for (const { defender, effect } of targets) {
-    if (action.kind === 'area_damage' || action.kind === 'single_damage') damageDefender(s, defender, effect);
-    else defender.stunnedLeft = Math.max(defender.stunnedLeft, effect);
-  }
-  s.events.push({ kind: 'actionUsed', action: actionId, targets: targets.map((t) => t.defender.id) });
+  const targets = actionTargets(s, actionId).map((t) => ({ id: t.defender.id, effect: t.effect }));
+  s.pending.push({ action: actionId, targets, landsAtMs: s.timeMs + action.delayMs });
+  s.events.push({ kind: 'actionUsed', action: actionId, targets: targets.map((t) => t.id), delayMs: action.delayMs });
+  if (action.delayMs <= 0) landActions(s);
   return 'ok';
+}
+
+/** Apply the actions whose animation has arrived. Targets that died meanwhile are skipped. */
+function landActions(s: SimState) {
+  const due = s.pending.filter((p) => p.landsAtMs <= s.timeMs);
+  if (due.length === 0) return;
+  s.pending = s.pending.filter((p) => p.landsAtMs > s.timeMs);
+  for (const p of due) {
+    const action = s.balance.actions[p.action];
+    for (const { id, effect } of p.targets) {
+      const d = s.defenders[id];
+      if (!d.alive) continue;
+      if (action.kind === 'area_damage' || action.kind === 'single_damage') damageDefender(s, d, effect);
+      else d.stunnedLeft = Math.max(d.stunnedLeft, effect);
+    }
+    s.events.push({ kind: 'actionLanded', action: p.action, targets: p.targets.map((t) => t.id) });
+  }
 }
 
 /** Return and clear the events produced since the last call. */

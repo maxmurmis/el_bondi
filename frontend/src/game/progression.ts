@@ -6,7 +6,7 @@ import type { Outcome } from './sim';
 /*
  * Progress between runs. Pure functions: every change returns a new Progress.
  *
- *   run ends ──▶ applyRunResult (pays dollars, marks level cleared)
+ *   run ends ──▶ applyRunResult (pays pesos, marks level cleared)
  *   shop     ──▶ buyBusUpgrade · buyActionLevel · unlockAction
  *   run starts ─▶ applyUpgrades(balance, progress) ──▶ createSim(level, { balance })
  */
@@ -33,7 +33,7 @@ export const progression = raw as ProgressionConfig;
 
 export interface Progress {
   version: 1;
-  dollars: number;
+  pesos: number;
   clearedLevels: string[];
   unlockedActions: string[];
   /** Level of each unlocked action, starting at 1. */
@@ -43,12 +43,12 @@ export interface Progress {
   deck: string[];
 }
 
-export type PurchaseResult = 'ok' | 'no_dollars' | 'max_level' | 'locked' | 'already_unlocked' | 'unknown';
+export type PurchaseResult = 'ok' | 'no_money' | 'max_level' | 'locked' | 'already_unlocked' | 'unknown';
 
 export function defaultProgress(cfg: ProgressionConfig = progression, b: Balance = defaultBalance): Progress {
   return {
     version: 1,
-    dollars: 0,
+    pesos: 0,
     clearedLevels: [],
     unlockedActions: [...cfg.startingActions],
     actionLevels: Object.fromEntries(cfg.startingActions.map((a) => [a, 1])),
@@ -99,7 +99,8 @@ export function loadProgress(storage: Pick<Storage, 'getItem'> | undefined, key 
     const deck = (p.deck ?? []).filter((a) => unlocked.includes(a));
     return {
       version: 1,
-      dollars: Math.max(0, Math.floor(Number(p.dollars) || 0)),
+      // `dollars` is the field name saved before the currency became pesos.
+      pesos: Math.max(0, Math.floor(Number(p.pesos ?? (p as { dollars?: number }).dollars) || 0)),
       clearedLevels: (p.clearedLevels ?? []).filter((id) => levels.some((l) => l.id === id)),
       unlockedActions: unlocked,
       actionLevels,
@@ -139,9 +140,9 @@ export function buyBusUpgrade(p: Progress, id: BusUpgradeId): { progress: Progre
   if (!progression.busUpgrades[id]) return { progress: p, result: 'unknown' };
   const cost = nextBusCost(p, id);
   if (cost === null) return { progress: p, result: 'max_level' };
-  if (p.dollars < cost) return { progress: p, result: 'no_dollars' };
+  if (p.pesos < cost) return { progress: p, result: 'no_money' };
   return {
-    progress: { ...p, dollars: p.dollars - cost, busLevels: { ...p.busLevels, [id]: p.busLevels[id] + 1 } },
+    progress: { ...p, pesos: p.pesos - cost, busLevels: { ...p.busLevels, [id]: p.busLevels[id] + 1 } },
     result: 'ok',
   };
 }
@@ -151,9 +152,9 @@ export function buyActionLevel(p: Progress, actionId: string): { progress: Progr
   if (!p.unlockedActions.includes(actionId)) return { progress: p, result: 'locked' };
   const cost = nextActionCost(p, actionId);
   if (cost === null) return { progress: p, result: 'max_level' };
-  if (p.dollars < cost) return { progress: p, result: 'no_dollars' };
+  if (p.pesos < cost) return { progress: p, result: 'no_money' };
   return {
-    progress: { ...p, dollars: p.dollars - cost, actionLevels: { ...p.actionLevels, [actionId]: p.actionLevels[actionId] + 1 } },
+    progress: { ...p, pesos: p.pesos - cost, actionLevels: { ...p.actionLevels, [actionId]: p.actionLevels[actionId] + 1 } },
     result: 'ok',
   };
 }
@@ -162,11 +163,11 @@ export function unlockAction(p: Progress, actionId: string): { progress: Progres
   const cost = progression.unlockCosts[actionId];
   if (cost === undefined) return { progress: p, result: p.unlockedActions.includes(actionId) ? 'already_unlocked' : 'unknown' };
   if (p.unlockedActions.includes(actionId)) return { progress: p, result: 'already_unlocked' };
-  if (p.dollars < cost) return { progress: p, result: 'no_dollars' };
+  if (p.pesos < cost) return { progress: p, result: 'no_money' };
   return {
     progress: {
       ...p,
-      dollars: p.dollars - cost,
+      pesos: p.pesos - cost,
       unlockedActions: [...p.unlockedActions, actionId],
       actionLevels: { ...p.actionLevels, [actionId]: 1 },
     },
@@ -200,7 +201,7 @@ export function applyUpgrades(b: Balance, p: Progress): Balance {
 }
 
 export interface RunPayout {
-  dollars: number;
+  pesos: number;
   firstClear: boolean;
 }
 
@@ -210,12 +211,12 @@ export function runPayout(p: Progress, levelIndex: number, outcome: Outcome, ear
   const win = outcome === 'victory';
   const firstClear = win && !p.clearedLevels.includes(levels[levelIndex].id);
   const base = Math.floor(earned * (win ? cfg.victoryMultiplier : cfg.defeatMultiplier));
-  return { dollars: base + (firstClear ? cfg.firstClearBonus[levelIndex] : 0), firstClear };
+  return { pesos: base + (firstClear ? cfg.firstClearBonus[levelIndex] : 0), firstClear };
 }
 
 export function applyRunResult(p: Progress, levelIndex: number, outcome: Outcome, earned: number): { progress: Progress; payout: RunPayout } {
   const payout = runPayout(p, levelIndex, outcome, earned);
   const id = levels[levelIndex].id;
   const cleared = outcome === 'victory' && !p.clearedLevels.includes(id) ? [...p.clearedLevels, id] : p.clearedLevels;
-  return { progress: { ...p, dollars: p.dollars + payout.dollars, clearedLevels: cleared }, payout };
+  return { progress: { ...p, pesos: p.pesos + payout.pesos, clearedLevels: cleared }, payout };
 }

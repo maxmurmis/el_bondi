@@ -1,7 +1,7 @@
 {
   "currency": {
-    "name": "dólares blue",
-    "symbol": "US$"
+    "name": "pesos",
+    "symbol": "$"
   },
   "startingActions": [
     "bajar_hinchas",

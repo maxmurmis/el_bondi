@@ -38,6 +38,8 @@ export interface ActionStats {
   cooldownMs: number;
   power: number;
   radiusTiles: number;
+  /** Time from use to effect, matching the animation. Targets are fixed at use time. */
+  delayMs: number;
 }
 
 export interface Balance {

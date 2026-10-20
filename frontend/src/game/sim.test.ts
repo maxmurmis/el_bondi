@@ -243,12 +243,15 @@ describe('acciones', () => {
     s.coins = 100;
     const action = balance.actions.bajar_hinchas;
     expect(useAction(s, 'bajar_hinchas')).toBe('ok');
+    expect(s.coins).toBe(100 - action.cost);
+    expect(s.defenders[0].alive).toBe(true);
+    step(s, action.delayMs);
     expect(s.coins).toBe(100 - action.cost + balance.defenders.barra.reward);
     expect(s.defenders[0].alive).toBe(false);
     const liderDamage = action.power * balance.coefficients.bajar_hinchas.lider;
     expect(s.defenders[1].hp).toBeCloseTo(s.defenders[1].maxHp - liderDamage, 5);
     expect(useAction(s, 'bajar_hinchas')).toBe('cooldown');
-    step(s, action.cooldownMs);
+    step(s, action.cooldownMs - action.delayMs);
     expect(useAction(s, 'bajar_hinchas')).toBe('ok');
   });
 
@@ -257,6 +260,7 @@ describe('acciones', () => {
     step(s, 1);
     s.coins = 100;
     expect(useAction(s, 'coimear_comisario')).toBe('ok');
+    step(s, balance.actions.coimear_comisario.delayMs);
     expect(s.defenders[1].stunnedLeft).toBeGreaterThan(0);
     expect(s.defenders[0].stunnedLeft).toBe(0);
   });
@@ -266,7 +270,21 @@ describe('acciones', () => {
     step(s, 1);
     s.coins = 100;
     expect(useAction(s, 'cortar_luz')).toBe('ok');
+    step(s, balance.actions.cortar_luz.delayMs);
     expect(s.defenders.every((d) => d.stunnedLeft > 0)).toBe(true);
+  });
+
+  it('el efecto cae cuando llega la animación, no al usarla', () => {
+    const s = createSim(lvl, { balance: harmlessBus() });
+    step(s, 1);
+    s.coins = 100;
+    const action = balance.actions.refuerzos;
+    useAction(s, 'refuerzos');
+    step(s, action.delayMs - 50);
+    expect(s.defenders[0].hp).toBe(s.defenders[0].maxHp);
+    step(s, 50);
+    expect(s.events.some((e) => e.kind === 'actionLanded' && e.action === 'refuerzos')).toBe(true);
+    expect(s.defenders[0].hp).toBeLessThan(s.defenders[0].maxHp);
   });
 });
 

@@ -18,7 +18,7 @@ import {
   type Progress,
 } from './progression';
 
-const rich = (p: Progress = defaultProgress()): Progress => ({ ...p, dollars: 100_000 });
+const rich = (p: Progress = defaultProgress()): Progress => ({ ...p, pesos: 100_000 });
 
 function memoryStorage(initial: Record<string, string> = {}) {
   const data = { ...initial };
@@ -34,7 +34,7 @@ describe('progression.json', () => {
 describe('cuenta nueva', () => {
   it('arranca sin plata, con el mazo inicial y solo el nivel 1 abierto', () => {
     const p = defaultProgress();
-    expect(p.dollars).toBe(0);
+    expect(p.pesos).toBe(0);
     expect(p.deck).toHaveLength(balance.deckSize);
     expect(isLevelUnlocked(p, 0)).toBe(true);
     expect(isLevelUnlocked(p, 1)).toBe(false);
@@ -53,16 +53,21 @@ describe('guardado', () => {
     expect(loadProgress(st)).toEqual(p);
   });
 
+  it('migra la plata guardada con el nombre viejo', () => {
+    const st = memoryStorage({ el_bondi_progress: JSON.stringify({ version: 1, dollars: 321 }) });
+    expect(loadProgress(st).pesos).toBe(321);
+  });
+
   it('datos corruptos dan una cuenta nueva', () => {
     expect(loadProgress(memoryStorage({ el_bondi_progress: '{no es json' }))).toEqual(defaultProgress());
   });
 
   it('valores fuera de rango se acotan', () => {
     const st = memoryStorage({
-      el_bondi_progress: JSON.stringify({ version: 1, dollars: -5, busLevels: { vida: 99 }, actionLevels: { bajar_hinchas: 42 }, deck: ['x'] }),
+      el_bondi_progress: JSON.stringify({ version: 1, pesos: -5, busLevels: { vida: 99 }, actionLevels: { bajar_hinchas: 42 }, deck: ['x'] }),
     });
     const p = loadProgress(st);
-    expect(p.dollars).toBe(0);
+    expect(p.pesos).toBe(0);
     expect(p.busLevels.vida).toBe(progression.busUpgrades.vida.costs.length);
     expect(p.actionLevels.bajar_hinchas).toBe(progression.actionUpgrades.maxLevel);
     expect(p.deck).toEqual(defaultProgress().deck);
@@ -84,14 +89,14 @@ describe('guardado', () => {
 
 describe('compras', () => {
   it('sin plata no compra', () => {
-    expect(buyBusUpgrade(defaultProgress(), 'vida').result).toBe('no_dollars');
+    expect(buyBusUpgrade(defaultProgress(), 'vida').result).toBe('no_money');
   });
 
   it('una mejora del bondi cobra el precio del nivel y sube uno', () => {
     const { progress, result } = buyBusUpgrade(rich(), 'vida');
     expect(result).toBe('ok');
     expect(progress.busLevels.vida).toBe(1);
-    expect(progress.dollars).toBe(100_000 - progression.busUpgrades.vida.costs[0]);
+    expect(progress.pesos).toBe(100_000 - progression.busUpgrades.vida.costs[0]);
   });
 
   it('no pasa del nivel máximo', () => {
@@ -148,14 +153,14 @@ describe('efecto de las mejoras', () => {
 describe('pago de la partida', () => {
   it('ganar paga lo ganado más el bonus del primer triunfo, una sola vez', () => {
     const first = applyRunResult(defaultProgress(), 0, 'victory', 120);
-    expect(first.payout).toEqual({ dollars: 120 + progression.payout.firstClearBonus[0], firstClear: true });
+    expect(first.payout).toEqual({ pesos: 120 + progression.payout.firstClearBonus[0], firstClear: true });
     expect(isLevelUnlocked(first.progress, 1)).toBe(true);
-    expect(runPayout(first.progress, 0, 'victory', 120)).toEqual({ dollars: 120, firstClear: false });
+    expect(runPayout(first.progress, 0, 'victory', 120)).toEqual({ pesos: 120, firstClear: false });
   });
 
   it('perder paga la mitad y no abre el nivel siguiente', () => {
     const { progress, payout } = applyRunResult(defaultProgress(), 0, 'defeat', 101);
-    expect(payout.dollars).toBe(Math.floor(101 * progression.payout.defeatMultiplier));
+    expect(payout.pesos).toBe(Math.floor(101 * progression.payout.defeatMultiplier));
     expect(isLevelUnlocked(progress, 1)).toBe(false);
   });
 });

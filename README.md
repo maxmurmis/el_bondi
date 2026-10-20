@@ -11,7 +11,7 @@ cortar la luz del barrio y más. Cada acción rinde distinto contra cada tipo de
 bifurcaciones, el jugador elige la rama; si no elige, el bondi elige al azar.
 
 El nivel se gana cuando el bondi llega al final de la calle con vida. Cada partida paga
-dólares blue, que se gastan en el Taller del bondi: más vida, blindaje, mejor ataque, acciones
+pesos, que se ahorran y se gastan en el Taller del bondi: más vida, blindaje, mejor ataque, acciones
 más fuertes y acciones nuevas. Los 3 niveles se abren en orden.
 
 **Estado:** Fase 3 (arte). El juego está completo con formas provisorias; los prompts para
@@ -50,7 +50,8 @@ el_bondi/
         ├── data/                ← datos del juego, sin código
         │   ├── balance.json     ← stats de bondi, defensores y acciones; coeficientes
         │   ├── levels.json      ← mapas: nodos, tramos, bifurcaciones y defensores
-        │   └── progression.json ← economía entre partidas: pagos, mejoras, desbloqueos
+        │   ├── progression.json ← economía entre partidas: pagos, mejoras, desbloqueos
+        │   └── frases.json      ← frases icónicas que aparecen al ganar un nivel
         ├── game/                ← lógica pura, sin Phaser (testeable y determinista)
         │   ├── sim.ts           ← la simulación: movimiento, ataques, acciones, resultado
         │   ├── levels.ts        ← carga y validación de niveles, rutas
@@ -59,6 +60,7 @@ el_bondi/
         │   ├── profiles.ts      ← cuentas de referencia para balancear (nuevo, medio, máximo)
         │   ├── autoplay.ts      ← bots para balancear y simulación de campaña completa
         │   ├── settings.ts      ← opciones del jugador: volumen y música
+        │   ├── frases.ts        ← frases del cartel de victoria (datos en data/frases.json)
         │   ├── decor.ts         ← casas y faroles alrededor de la calle
         │   ├── iso.ts           ← proyección isométrica
         │   ├── rng.ts           ← azar con semilla
@@ -69,7 +71,8 @@ el_bondi/
             ├── DeckScene.ts     ← armado del mazo
             ├── MapScene.ts      ← mapa del barrio: elegir nivel, ir al taller
             ├── ShopScene.ts     ← Taller del bondi: mejoras y desbloqueos
-            ├── GameScene.ts     ← la partida: calle, defensores, HUD, mazo, cobro al final
+            ├── GameScene.ts     ← la partida: calle, defensores, HUD, mazo, cobro y festejo al final
+            ├── actionFx.ts      ← la animación de cada acción
             ├── OptionsScene.ts  ← volumen y música
             ├── AchievementsScene.ts ← logros (por definir)
             ├── store.ts         ← cuenta y opciones, en memoria y en localStorage
@@ -95,7 +98,7 @@ Atajos de URL para desarrollo:
 - `http://localhost:5173/?escena=map` abre una pantalla (`menu`, `deck`, `map`, `shop`, `options`, `achievements`).
 - `http://localhost:5173/?nivel=3&demo` hace jugar al bot.
 - `http://localhost:5173/?reset` borra la cuenta guardada.
-- `http://localhost:5173/?plata=2000` suma US$ 2.000 (cada vez que se recarga la página con ese parámetro).
+- `http://localhost:5173/?plata=2000` suma $ 2.000 (cada vez que se recarga la página con ese parámetro).
 
 Controles en la partida: `1`–`4` usan las acciones del mazo · click en una flecha elige la rama ·
 `D` modo debug (rangos) · `F` velocidad x2 · `P` pausa · `R` reiniciar · `Esc` mapa.

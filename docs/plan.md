@@ -18,6 +18,7 @@ números se prueban con cuadrados de colores.
 | 1. Prototipo gris (core loop) | hecha (2026-10-19), Max la jugó | 100 % |
 | 2. Progresión y mejoras | hecha (2026-10-19) | 100 % |
 | 2b. Defensores vivos y menú nuevo | hecha (2026-10-19) | 100 % |
+| 2c. Animaciones de acciones y festejo | hecha (2026-10-19) | 100 % |
 | 3. Arte y sonido | en curso: prompts listos, falta generar el arte | 30 % |
 | 4. Backend y deploy | pendiente | 0 % |
 | 5. Pulido y playtest | pendiente | 0 % |
@@ -70,7 +71,7 @@ Hecho el 2026-10-19:
 
 Objetivo: que haya un motivo para volver a jugar. Entre partidas, el jugador cobra y mejora.
 
-- ✅ Monedero entre partidas en **dólares blue** (US$). Ganar paga lo ganado en la partida;
+- ✅ Ahorros entre partidas, en pesos. Ganar paga lo ganado en la partida;
   perder paga la mitad. La primera victoria de cada nivel paga un bonus único.
 - ✅ Taller del bondi: 3 mejoras del bondi (vida, blindaje, ataque básico; 5 niveles cada una)
   y niveles de acciones (hasta nivel 5: más efecto, menos costo, menos recarga).
@@ -95,6 +96,15 @@ Objetivo: que haya un motivo para volver a jugar. Entre partidas, el jugador cob
 - ✅ Música: cumbia sintetizada en el navegador (Web Audio), sin archivos.
 - ✅ Rebalanceo con los defensores que persiguen: el bot pasa los niveles en las partidas 1, ~2 y ~10.
 - ⏳ Logros: el contenido está por definir (D21).
+
+## Fase 2c — Animaciones y festejo (pedido de Max, 2026-10-19)
+
+- ✅ Cada acción tiene su animación y el efecto cae cuando llega la animación (`delayMs`).
+- ✅ Sin texto con el nombre de la acción: solo la animación.
+- ✅ Toda la plata en pesos: «bolsillo» en la partida, «ahorros» entre partidas.
+- ✅ «Música» sin la aclaración «(cumbia)» en Opciones.
+- ✅ Al ganar: confeti y un cartel con una frase icónica al azar (`data/frases.json`).
+- ⏳ Frases de Capusotto: las elige Max (D22).
 
 ## Fase 3 — Arte y sonido
 

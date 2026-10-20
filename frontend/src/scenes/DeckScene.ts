@@ -22,7 +22,7 @@ export class DeckScene extends Phaser.Scene {
     const w = this.scale.width;
     this.add.text(80, 50, 'Armá tu mazo', { fontFamily: FONT, fontSize: '40px', color: COLORS.text, fontStyle: 'bold' });
     this.add.text(80, 102, `Elegí ${balance.deckSize} acciones. En la partida se usan con las teclas 1 a ${balance.deckSize}.`, { fontFamily: FONT, fontSize: '16px', color: COLORS.muted });
-    this.add.text(w - 80, 56, money(progression.currency.symbol, p.dollars), { fontFamily: FONT, fontSize: '26px', color: COLORS.gold, fontStyle: 'bold' }).setOrigin(1, 0);
+    this.add.text(w - 80, 56, money(progression.currency.symbol, p.pesos), { fontFamily: FONT, fontSize: '26px', color: COLORS.gold, fontStyle: 'bold' }).setOrigin(1, 0);
     this.drawDeck(p);
     button(this, 80, 640, 200, 44, '← Menú (Esc)', () => this.scene.start('menu'));
     button(this, w - 380, 630, 300, 56, 'Ir al mapa del barrio →', () => this.next(), { fill: 0xc62828, fontSize: 18 });

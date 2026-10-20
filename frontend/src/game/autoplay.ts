@@ -105,7 +105,7 @@ function cheapestPurchase(p: Progress): Progress | null {
       });
     }
   }
-  const affordable = options.filter((o) => o.cost <= p.dollars).sort((x, y) => x.cost - y.cost);
+  const affordable = options.filter((o) => o.cost <= p.pesos).sort((x, y) => x.cost - y.cost);
   return affordable.length ? affordable[0].apply() : null;
 }
 

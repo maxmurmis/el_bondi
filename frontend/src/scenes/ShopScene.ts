@@ -17,14 +17,14 @@ import { button, money } from './ui';
 
 const RESULT_TEXT: Record<PurchaseResult, string> = {
   ok: '¡Listo!',
-  no_dollars: 'No te alcanza',
+  no_money: 'No te alcanza',
   max_level: 'Ya está al máximo',
   locked: 'Primero desbloqueala',
   already_unlocked: 'Ya la tenés',
   unknown: 'Eso no existe',
 };
 
-/** Spend dollars between runs: bus upgrades, action levels and action unlocks. Opened from the map. */
+/** Spend savings between runs: bus upgrades, action levels and action unlocks. Opened from the map. */
 export class ShopScene extends Phaser.Scene {
   constructor() {
     super('shop');
@@ -42,8 +42,8 @@ export class ShopScene extends Phaser.Scene {
     const w = this.scale.width;
 
     this.add.text(80, 36, 'Taller del bondi', { fontFamily: FONT, fontSize: '40px', color: COLORS.text, fontStyle: 'bold' });
-    this.add.text(w - 80, 40, money(cur.symbol, p.dollars), { fontFamily: FONT, fontSize: '28px', color: COLORS.gold, fontStyle: 'bold' }).setOrigin(1, 0);
-    this.add.text(w - 80, 74, cur.name, { fontFamily: FONT, fontSize: '13px', color: COLORS.muted }).setOrigin(1, 0);
+    this.add.text(w - 80, 40, money(cur.symbol, p.pesos), { fontFamily: FONT, fontSize: '28px', color: COLORS.gold, fontStyle: 'bold' }).setOrigin(1, 0);
+    this.add.text(w - 80, 74, 'ahorros', { fontFamily: FONT, fontSize: '13px', color: COLORS.muted }).setOrigin(1, 0);
     if (flash) this.add.text(w / 2, 92, flash, { fontFamily: FONT, fontSize: '18px', color: flash === RESULT_TEXT.ok ? COLORS.good : COLORS.bad }).setOrigin(0.5);
 
     this.add.text(80, 120, 'El bondi', { fontFamily: FONT, fontSize: '22px', color: COLORS.text });
@@ -104,7 +104,7 @@ export class ShopScene extends Phaser.Scene {
         if (result === 'ok') setProgress(this, progress);
         this.draw(RESULT_TEXT[result]);
       },
-      { enabled: cost !== null && p.dollars >= cost, fontSize: 14 },
+      { enabled: cost !== null && p.pesos >= cost, fontSize: 14 },
     );
   }
 }

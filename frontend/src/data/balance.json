@@ -75,7 +75,8 @@
       "cost": 20,
       "cooldownMs": 6000,
       "power": 60,
-      "radiusTiles": 3
+      "radiusTiles": 3,
+      "delayMs": 700
     },
     "refuerzos": {
       "name": "Llamar refuerzos",
@@ -83,7 +84,8 @@
       "cost": 40,
       "cooldownMs": 10000,
       "power": 90,
-      "radiusTiles": 4.5
+      "radiusTiles": 4.5,
+      "delayMs": 1100
     },
     "presidente_fifa": {
       "name": "Llamar al presidente de la FIFA",
@@ -91,7 +93,8 @@
       "cost": 60,
       "cooldownMs": 20000,
       "power": 220,
-      "radiusTiles": 6
+      "radiusTiles": 6,
+      "delayMs": 700
     },
     "coimear_comisario": {
       "name": "Coimear al comisario",
@@ -99,7 +102,8 @@
       "cost": 45,
       "cooldownMs": 15000,
       "power": 8000,
-      "radiusTiles": 6
+      "radiusTiles": 6,
+      "delayMs": 700
     },
     "cortar_luz": {
       "name": "Cortar la luz del barrio",
@@ -107,7 +111,8 @@
       "cost": 55,
       "cooldownMs": 18000,
       "power": 5000,
-      "radiusTiles": 6
+      "radiusTiles": 6,
+      "delayMs": 300
     },
     "jueguitos": {
       "name": "Jueguitos del famoso",
@@ -115,7 +120,8 @@
       "cost": 30,
       "cooldownMs": 12000,
       "power": 6000,
-      "radiusTiles": 3
+      "radiusTiles": 3,
+      "delayMs": 400
     }
   },
   "coefficients": {
