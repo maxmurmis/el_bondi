@@ -130,7 +130,13 @@ Los números viven en `frontend/src/data/progression.json`.
 
 - **Parodia reconocible**: colores y guiños claros, sin escudos, sin sponsors y sin caras
   reales identificables.
-- **Estilo**: 2D isométrico con sprites pre-renderizados, como el Clash of Clans original.
+- **Estilo aprobado (2026-10-20)**: pixel art arcade 2D, perspectiva isométrica 2:1,
+  proporciones adultas y paleta contenida. Caminito comparte lenguaje visual en el nivel y
+  en el mapa; referencias de fondos: Los Simpsons Arcade y Street Fighter. Simplicidad
+  retro de NES/PS1, sin personajes cúbicos ni cabezones. Render con nearest-neighbor.
+- **Micro**: rojo y blanco, dos vistas con seis hinchas de pie sobre el techo y banderas.
+- **Pack de arte**: 25 PNG completos en `frontend/src/assets/`, incluidos los pesos del
+  contrato vigente. Hoja aprobada: `docs/arte/estilo-pixel-arcade-v1.png`.
 - **Producción**: IA de imágenes + limpieza manual.
 - **Tono**: humor apto para todo público, con referencias populares a Cha Cha Cha, Diego
   Capusotto, Tres Acordes, Marcelo Tinelli y Sin Codificar. Las referencias van por frases,

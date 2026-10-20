@@ -95,7 +95,7 @@ export class GameScene extends Phaser.Scene {
     const worldW = (cols + rows) * (TILE_W / 2) + 400;
     const worldH = (cols + rows) * (TILE_H / 2) + 500;
     this.cameras.main.setBounds(0, 0, worldW, worldH);
-    this.cameras.main.setBackgroundColor(0x7cb342);
+    this.cameras.main.setBackgroundColor(0x53616d);
 
     this.drawGround(worldW, worldH);
     this.drawDecor();

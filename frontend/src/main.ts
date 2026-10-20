@@ -23,6 +23,8 @@ const game = new Phaser.Game({
   width: 1280,
   height: 720,
   backgroundColor: COLORS.background,
+  pixelArt: true,
+  roundPixels: true,
   scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
   scene: [PreloadScene, MainMenuScene, OptionsScene, AchievementsScene, DeckScene, MapScene, ShopScene, GameScene],
 });

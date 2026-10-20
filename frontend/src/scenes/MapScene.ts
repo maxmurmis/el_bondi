@@ -25,12 +25,14 @@ export class MapScene extends Phaser.Scene {
     const h = this.scale.height;
     this.drawBackground(w, h);
 
-    // Road between levels, then the level pins.
-    const road = this.add.graphics();
-    road.lineStyle(14, 0x5d4037, 0.85);
-    for (let i = 1; i < levels.length; i++) road.lineBetween(levels[i - 1].map.x, levels[i - 1].map.y, levels[i].map.x, levels[i].map.y);
-    road.lineStyle(3, 0xfff59d, 0.9);
-    for (let i = 1; i < levels.length; i++) dashed(road, levels[i - 1].map, levels[i].map);
+    // The illustrated map already has streets; only draw fallback roads without it.
+    if (!hasTexture(this, 'mapa_barrio')) {
+      const road = this.add.graphics();
+      road.lineStyle(14, 0x5d4037, 0.85);
+      for (let i = 1; i < levels.length; i++) road.lineBetween(levels[i - 1].map.x, levels[i - 1].map.y, levels[i].map.x, levels[i].map.y);
+      road.lineStyle(3, 0xfff59d, 0.9);
+      for (let i = 1; i < levels.length; i++) dashed(road, levels[i - 1].map, levels[i].map);
+    }
 
     levels.forEach((level, i) => {
       const open = isLevelUnlocked(p, i);
@@ -45,7 +47,7 @@ export class MapScene extends Phaser.Scene {
     this.bus = this.add.container(0, 0);
     if (hasTexture(this, 'bondi_se')) {
       const img = sprite(this, 'bondi_se', 0, 0);
-      img.setScale((img.scaleX * 80) / 70);
+      img.setScale(80 / img.height);
       this.bus.add(img);
     } else {
       const g = this.add.graphics();

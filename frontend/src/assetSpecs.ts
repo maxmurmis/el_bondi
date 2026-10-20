@@ -33,8 +33,8 @@ export const ASSET_SPECS: AssetSpec[] = [
   { key: 'fondo_menu', file: 'ui/fondo_menu.png', width: 1280, height: 720, transparent: false, description: 'Fondo del menú principal' },
   { key: 'pesos', file: 'ui/pesos.png', width: 128, height: 128, transparent: true, display: 28, description: 'Ícono de la plata: billetes de pesos' },
 
-  { key: 'bondi_se', file: 'bondi/bondi_se.png', width: 768, height: 576, transparent: true, display: 70, description: 'Ómnibus mirando abajo-derecha (sureste)' },
-  { key: 'bondi_ne', file: 'bondi/bondi_ne.png', width: 768, height: 576, transparent: true, display: 70, description: 'Ómnibus mirando arriba-derecha (noreste)' },
+  { key: 'bondi_se', file: 'bondi/bondi_se.png', width: 768, height: 576, transparent: true, display: 96, description: 'Ómnibus mirando abajo-derecha (sureste)' },
+  { key: 'bondi_ne', file: 'bondi/bondi_ne.png', width: 768, height: 576, transparent: true, display: 96, description: 'Ómnibus mirando arriba-derecha (noreste)' },
 
   character('barra', 'Barra brava: soldado raso', 52),
   character('lider', 'Líder de la barra: gordo con escopeta de cotillón', 66),

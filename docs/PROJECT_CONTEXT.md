@@ -3,8 +3,9 @@
 ## Qué es
 
 Un juego web de **tower defense invertido**. El jugador no pone las torres: maneja el vehículo que
-avanza por un camino mientras las torres lo atacan. La estética imita a Clash of Clans: 2.5D
-isométrico, personajes cabezones, colores saturados, animaciones exageradas y con humor.
+avanza por un camino mientras las torres lo atacan. La estética es pixel art arcade de los 90: vista isométrica 2:1, personajes de proporciones
+adultas, píxeles nítidos y colores contenidos. Caminito toma la composición urbana de fondos
+de Los Simpsons Arcade y Street Fighter, con simplicidad retro y humor de cancha.
 
 La ambientación es el fútbol argentino.
 
