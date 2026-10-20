@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
-import { drawHouse, hasTexture } from './draw';
+import { hasTexture } from './draw';
+import { menuBackground } from './fondo';
 import { COLORS, FONT } from './theme';
 import { button } from './ui';
 
@@ -11,14 +12,7 @@ export class MainMenuScene extends Phaser.Scene {
 
   create() {
     const w = this.scale.width;
-    const h = this.scale.height;
-    if (hasTexture(this, 'fondo_menu')) {
-      this.add.image(0, 0, 'fondo_menu').setOrigin(0);
-    } else {
-      this.add.rectangle(0, 0, w, h, 0x87ceeb).setOrigin(0);
-      const g = this.add.graphics();
-      for (let i = 0; i < 16; i++) drawHouse(g, 40 + i * 82, h - 10 + (i % 2) * 6, i * 5 + 1);
-    }
+    menuBackground(this);
     if (hasTexture(this, 'logo')) {
       const logo = this.add.image(w / 2, 150, 'logo');
       logo.setScale(560 / logo.width);

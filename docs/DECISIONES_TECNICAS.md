@@ -95,6 +95,9 @@ menú ─┬─ Jugar ─────▶ equipo y barrio ─▶ mazo ─▶ mapa
   Arroyito, Avellaneda, en `frontend/src/data/barrios.json`). Solo La Boca está abierta.
 - El equipo se guarda aparte de la cuenta, en la clave `el_bondi_equipo` del navegador. El
   bondi del equipo se usa en el mapa, en la partida, en las animaciones y en el confeti.
+- Fondos de menú: un conjunto en `frontend/src/data/fondos.json` (hoy solo `fondo_menu`). El
+  juego elige uno al azar una vez por sesión y lo usa en el menú y en «Jugar». Para sumar uno:
+  su PNG en `assetSpecs.ts` y su clave en el JSON.
 - Opciones se guarda aparte de la cuenta, en la clave `el_bondi_settings` del navegador.
 - Música: cumbia sintetizada con Web Audio (`frontend/src/audio/cumbia.ts`), a 96 BPM, en loop.
   Los navegadores solo dejan sonar audio después de un click o una tecla: arranca ahí.
