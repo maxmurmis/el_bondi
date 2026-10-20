@@ -31,7 +31,10 @@ números se prueban con cuadrados de colores.
 
 Objetivo: una partida completa de 2–3 minutos, con rectángulos en vez de sprites.
 
-- Camino: una polilínea en una grilla isométrica. El ómnibus la sigue.
+- Camino: un grafo de tramos en una grilla isométrica, no una polilínea única. El ómnibus lo sigue.
+- Bifurcaciones: el jugador elige la dirección mientras el ómnibus se acerca. Si no eligió al
+  llegar, el ómnibus elige al azar. Todas las ramas terminan en la misma salida.
+- El nivel del MVP tiene al menos 1 bifurcación, con defensores distintos en cada rama.
 - El ómnibus avanza solo. El jugador no lo maneja.
 - Defensores fijos al costado del camino, con rango, cadencia, daño y vida.
 - Barra de acciones: el jugador compra una acción con monedas y el juego la ejecuta.

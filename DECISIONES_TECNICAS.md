@@ -17,6 +17,10 @@ Las preguntas todavía abiertas están en [`DECISIONES.md`](DECISIONES.md).
 ## Mecánica central (D2, D3)
 
 - **El jugador no controla el ómnibus.** El ómnibus avanza solo por el camino.
+- **Bifurcaciones**: el camino puede abrirse en dos o más ramas. El jugador elige la rama
+  mientras el ómnibus se acerca, con un click en la flecha de la rama. Si no eligió al llegar a
+  la bifurcación, el ómnibus elige al azar con la misma probabilidad para cada rama. Elegir no
+  cuesta monedas. Todas las ramas llegan a la misma salida.
 - **Ataque básico gratis (D15)**: el ómnibus tiene un ataque automático débil, que alcanza para
   derrotar a los primeros barras. Es la única fuente de las primeras monedas.
 - El resto del juego es comprar **acciones** con monedas.
