@@ -24,7 +24,8 @@ export class DeckScene extends Phaser.Scene {
     this.deckObjects = [];
     const w = this.scale.width;
     backdrop(this, 'fondo_mazo');
-    panel(this, 120, 24, w - 240, 96, 0xf4e7c5, 0.92);
+    const { box: headerBox } = panel(this, 120, 24, w - 240, 96, 0xf4e7c5, 0.92);
+    headerBox.setFillStyle(0xf4e7c5, 0.98);
     this.add.rectangle(132, 36, 44, 70, 0xc62828).setOrigin(0).setStrokeStyle(3, 0x10153a);
     this.add.text(154, 70, '02', { fontFamily: SELECT_FONT, fontSize: '12px', color: '#ffffff' }).setOrigin(0.5);
     this.add.text(194, 43, 'ARMÁ TU MAZO', { fontFamily: SELECT_FONT, fontSize: '21px', color: '#10153a' });

@@ -68,7 +68,8 @@ export class ShopScene extends Phaser.Scene {
     const w = this.scale.width;
 
     backdrop(this, 'fondo_taller');
-    panel(this, 120, 24, w - 240, 84, SHOP_PAPER, 0.92);
+    const { box: headerBox } = panel(this, 120, 24, w - 240, 84, SHOP_PAPER, 0.92);
+    headerBox.setFillStyle(SHOP_PAPER, 0.98);
     this.add.rectangle(132, 36, 44, 60, 0xffb300).setOrigin(0).setStrokeStyle(3, SHOP_NAVY);
     this.add.text(154, 65, '01', { fontFamily: SELECT_FONT, fontSize: '12px', color: '#10153a' }).setOrigin(0.5);
     this.add.text(194, 43, 'TALLER DEL BONDI', { fontFamily: SELECT_FONT, fontSize: '21px', color: '#10153a' });
