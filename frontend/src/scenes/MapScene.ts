@@ -131,7 +131,7 @@ export class MapScene extends Phaser.Scene {
         ? '✔ Ganado. Volvé cuando quieras para juntar más plata.'
         : `Primera victoria: +${money(progression.currency.symbol, progression.payout.firstClearBonus[i])}`;
     const deckReady = p.deck.length === balance.deckSize;
-    this.info.setText(`${level.name}\n${level.description}\n${status}${deckReady ? '' : '\n🃏 Sin cartas cargadas: pasá por el Taller y armá el mazo.'}`);
+    this.info.setText(`${level.name}\n${level.description}\n${status}${deckReady ? '' : '\n🃏 Elegí tus cuatro cartas en Armá tu mazo.'}`);
     if (this.playBtn) {
       this.playBtn.box.setAlpha(open && deckReady ? 1 : 0.4);
       this.playBtn.text.setAlpha(open && deckReady ? 1 : 0.4);
@@ -145,7 +145,7 @@ export class MapScene extends Phaser.Scene {
       return;
     }
     if (p.deck.length !== balance.deckSize) {
-      this.scene.start('shop');
+      this.scene.start('deck');
       return;
     }
     this.scene.start(levels[this.selected].mode === 'boss' ? 'boss' : 'game', { levelIndex: this.selected, deck: p.deck });

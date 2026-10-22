@@ -15,7 +15,6 @@ function profile(busLevel: number, deck: string[]): Progress {
     unlockedActions: all,
     actionLevels: Object.fromEntries(all.map((a) => [a, 1])),
     busLevels: { vida: busLevel, blindaje: busLevel, ataque: busLevel },
-    loadedActions: deck,
     deck,
   };
 }

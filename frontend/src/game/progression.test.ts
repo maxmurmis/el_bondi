@@ -4,7 +4,7 @@ import { levels } from './levels';
 import {
   applyRunResult,
   applyUpgrades,
-  buyActionCard,
+  unlockAction,
   buyActionLevel,
   buyBusUpgrade,
   defaultProgress,
@@ -36,7 +36,7 @@ describe('cuenta nueva', () => {
   it('arranca sin plata, con cuatro ataques equipados y solo el nivel 1 abierto', () => {
     const p = defaultProgress();
     expect(p.pesos).toBe(0);
-    expect(p.loadedActions).toEqual(balance.defaultDeck);
+    expect(p.unlockedActions).toEqual(balance.defaultDeck);
     expect(p.deck).toEqual(balance.defaultDeck);
     expect(isLevelUnlocked(p, 0)).toBe(true);
     expect(isLevelUnlocked(p, 1)).toBe(false);
@@ -74,7 +74,7 @@ describe('guardado', () => {
     expect(p.pesos).toBe(0);
     expect(p.busLevels.vida).toBe(99);
     expect(p.actionLevels.bajar_hinchas).toBe(progression.actionUpgrades.maxLevel);
-    expect(p.deck).toEqual([]);
+    expect(p.deck).toEqual(balance.defaultDeck);
   });
 
   it('un storage que tira error no rompe', () => {
@@ -110,19 +110,22 @@ describe('compras', () => {
     expect(nextBusCost(p, 'blindaje')).toBeGreaterThan(nextBusCost({ ...p, busLevels: { ...p.busLevels, blindaje: 9 } }, 'blindaje'));
   });
 
-  it('carga una carta para una sola ronda y no la cobra dos veces al cargarla', () => {
-    const { progress } = buyActionCard(rich(), 'refuerzos');
-    expect(progress.loadedActions).toContain('refuerzos');
-    expect(buyActionCard(progress, 'refuerzos').result).toBe('already_unlocked');
+  it('compra una carta adicional una sola vez y la permite elegir sin cargarla', () => {
+    const p = rich();
+    const { progress, result } = unlockAction(p, 'cortar_luz');
+    expect(result).toBe('ok');
+    expect(progress.pesos).toBe(p.pesos - progression.unlockCosts.cortar_luz);
+    expect(progress.unlockedActions).toContain('cortar_luz');
+    expect(unlockAction(progress, 'cortar_luz')).toEqual({ progress, result: 'already_unlocked' });
+    const deck = ['bajar_hinchas', 'refuerzos', 'cortar_luz', 'coimear_comisario'];
+    expect(setDeck(progress, deck).deck).toEqual(deck);
   });
 
-  it('una cuenta nueva puede cargar y armar su primer mazo sin ahorros', () => {
-    let p: Progress = { ...defaultProgress(), loadedActions: [], deck: [] };
-    const cards = p.unlockedActions.slice(0, balance.deckSize);
-    for (const id of cards) p = buyActionCard(p, id).progress;
-    const decked = setDeck(p, cards);
-    expect(decked.pesos).toBe(0);
-    expect(decked.deck).toEqual(cards);
+  it('las básicas se eligen sin ahorros, las adicionales requieren una compra y no se mejoran bloqueadas', () => {
+    const p = defaultProgress();
+    expect(setDeck(p, [...balance.defaultDeck].reverse()).deck).toEqual([...balance.defaultDeck].reverse());
+    expect(unlockAction(p, 'cortar_luz').result).toBe('no_money');
+    expect(buyActionLevel(rich(), 'cortar_luz').result).toBe('locked');
   });
 
   it('las compras no mutan la cuenta original', () => {
@@ -139,14 +142,33 @@ describe('mazo', () => {
     expect(setDeck(p, ['bajar_hinchas', 'bajar_hinchas', 'jueguitos', 'refuerzos'])).toBe(p);
   });
   it('repara el guardado anterior con todas las cartas vacías sin perder los ahorros', () => {
-    const p = { ...defaultProgress(), starterDeckGranted: undefined, pesos: 37, loadedActions: [], deck: [] };
+    const p = { ...defaultProgress(), version: 1, pesos: 37, loadedActions: [], deck: [], clearedLevels: [levels[0].id] };
     const loaded = loadProgress(memoryStorage({ el_bondi_progress: JSON.stringify(p) }));
     expect(loaded.deck).toEqual(balance.defaultDeck);
     expect(loaded.pesos).toBe(37);
+    expect(loaded.clearedLevels).toEqual([levels[0].id]);
   });
-  it('el mazo inicial se entrega una sola vez: tras perder se recarga en el Taller', () => {
-    const ended = applyRunResult(defaultProgress(), 0, 'defeat', 0).progress;
-    expect(loadProgress(memoryStorage({ el_bondi_progress: JSON.stringify(ended) })).deck).toEqual([]);
+  it('conserva cartas compradas, niveles y mazo elegido al ganar, perder y volver a cargar el juego', () => {
+    let p = unlockAction(rich(), 'cortar_luz').progress;
+    p = buyActionLevel(p, 'cortar_luz').progress;
+    p = setDeck(p, ['bajar_hinchas', 'refuerzos', 'cortar_luz', 'coimear_comisario']);
+    for (const outcome of ['victory', 'defeat'] as const) {
+      const ended = applyRunResult(p, 0, outcome, 0).progress;
+      const loaded = loadProgress(memoryStorage({ el_bondi_progress: JSON.stringify(ended) }));
+      expect(loaded.deck).toEqual(p.deck);
+      expect(loaded.unlockedActions).toEqual(p.unlockedActions);
+      expect(loaded.actionLevels.cortar_luz).toBe(2);
+    }
+  });
+  it('migra cartas antiguas sin perder desbloqueos ni niveles ya obtenidos', () => {
+    const old = { version: 1, pesos: 81, unlockedActions: [...balance.defaultDeck, 'presidente_fifa'], loadedActions: ['cortar_luz'], actionLevels: { presidente_fifa: 3 }, deck: ['bajar_hinchas', 'refuerzos', 'cortar_luz', 'presidente_fifa'] };
+    const p = loadProgress(memoryStorage({ el_bondi_progress: JSON.stringify(old) }));
+    expect(p.version).toBe(2);
+    expect(p.deck).toEqual(old.deck);
+    expect(p.unlockedActions).toContain('cortar_luz');
+    expect(p.actionLevels.presidente_fifa).toBe(3);
+    expect(p.pesos).toBe(81);
+    expect(p).not.toHaveProperty('loadedActions');
   });
 });
 

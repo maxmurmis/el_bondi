@@ -1,6 +1,25 @@
 import Phaser from 'phaser';
 import { COLORS, FONT } from './theme';
 
+export const SELECTION_FONT = '"Press Start 2P", monospace';
+
+/** Phaser bakes text into a texture: wait for the font before creating selection screens. */
+export function selectionReady(scene: Phaser.Scene, build: () => void) {
+  let cancelled = false;
+  scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => { cancelled = true; });
+  const ready = document.fonts?.load(`12px ${SELECTION_FONT}`) ?? Promise.resolve();
+  void ready.catch(() => undefined).then(() => {
+    if (!cancelled && scene.scene.isActive()) build();
+  });
+}
+
+/** Keep letter textures sharp when the 1280×720 canvas is enlarged on Retina displays. */
+export function sharpenSelectionText(scene: Phaser.Scene) {
+  for (const object of scene.children.list) {
+    if (object instanceof Phaser.GameObjects.Text) object.setResolution(2);
+  }
+}
+
 /** Small text button: a rectangle with a centered label. Returns both so callers can restyle them. */
 export function button(
   scene: Phaser.Scene,

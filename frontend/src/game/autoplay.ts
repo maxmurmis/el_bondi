@@ -5,7 +5,7 @@ import {
   applyRunResult,
   applyUpgrades,
   BUS_UPGRADE_IDS,
-  buyActionCard,
+  unlockAction,
   buyBusUpgrade,
   defaultProgress,
   isLevelUnlocked,
@@ -103,13 +103,14 @@ function cheapestPurchase(p: Progress): Progress | null {
     const cost = nextBusCost(p, id);
     options.push({ cost, apply: () => buyBusUpgrade(p, id).progress });
   }
-  for (const [a, cost] of Object.entries(progression.specialCardCosts)) {
-    if (!p.loadedActions.includes(a)) {
+  for (const [a, cost] of Object.entries(progression.unlockCosts)) {
+    if (!p.unlockedActions.includes(a)) {
       options.push({
         cost,
         apply: () => {
-          const next = buyActionCard(p, a).progress;
-          return next.loadedActions.length >= balance.deckSize ? setDeck(next, next.loadedActions.slice(0, balance.deckSize)) : next;
+          const next = unlockAction(p, a).progress;
+          const replace = a === 'cortar_luz' ? 'jueguitos' : 'coimear_comisario';
+          return setDeck(next, next.deck.map((id) => id === replace ? a : id));
         },
       });
     }

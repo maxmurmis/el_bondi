@@ -139,7 +139,7 @@ Los números viven en `frontend/src/data/progression.json`.
 ## Ajuste de cartas, eventos y calle — 2026-10-21
 
 - Las mejoras fijas del bondi (vida, blindaje y ataque) ya no tienen tope. Cada punto conserva su efecto y cuesta `base × 1,6^nivel`, redondeado a pesos enteros.
-- Las acciones son cartas de ronda: se cargan desde el Taller antes de salir y se vacían al terminar la partida. No tienen niveles propios; cada uso se paga desde el bolsillo y conserva recarga.
+- Las acciones pertenecen a la colección permanente del jugador: las cuatro básicas están disponibles desde el inicio y las adicionales se compran una sola vez desde Armá tu mazo. El Taller mejora sus niveles; cada uso en partida se paga desde el bolsillo y conserva recarga.
 - **Bajar hinchas** y **Refuerzos** toman exactamente el daño final del atributo Ataque. Su ventaja es alcanzar varios objetivos, no un multiplicador oculto de poder.
 - Un Cordón policial cierra la calle, detiene al bondi y bloquea Refuerzos hasta que el jugador lo derriba o usa Coimear al comisario. El Trapito roba una única vez del bolsillo y escapa; el Loco del palo pelea cuerpo a cuerpo.
 - Los QTE viven en la escena: Gordo Ventilador se expulsa a clics o hace retroceder dos cuadras; el Móvil del Canal se intercepta trazando su recorrido o demora el bondi y agrega un peaje a las cartas de esa partida.
@@ -213,3 +213,9 @@ Catálogo y prompts: `docs/arte/PROMPTS_GPT.md`. Validación: `docs/BALANCE_2026
 - Hojas nuevas: Ventilador (4 poses), famoso (4 poses) y Gorilón (6 poses sin pared). El boss se oculta detrás de una copia enmascarada de su propia fachada; recortes explícitos evitan contaminación entre poses.
 - Balconero sin persecución/deambulación. Casa pixel art fija detrás, balcón sin bob ni flip, y proyectil de maceta desde su altura. La llegada se dibuja sobre el escenario y lleva indicador de borde cuando está fuera de cámara.
 - Atajos solo en desarrollo: `?nivel=1&qte=fan`, `?nivel=1&preview=finish`, `?nivel=3&preview=balcony` para QA visual sin modificar niveles ni progreso.
+
+## Cartas permanentes y responsabilidades de las pantallas — 2026-10-22
+
+Pedido explícito de Max: no hay carga gratis ni cartas de una sola ronda. `Progress.unlockedActions` es la colección permanente y `deck` la selección de cuatro. `defaultProgress` entrega las cuatro básicas; `unlockAction` compra Cortar luz ($250) o Presidente AFA ($400) una vez desde su ficha en Armá tu mazo. `setDeck` valida propiedad y `applyRunResult` conserva cartas y selección. El Taller sólo ofrece mejoras fijas o niveles de habilidades ya propias, sin carga/compra de cartas ni armado de mazo. El mapa redirige al editor de mazo si falta completar la selección.
+
+Guardado v2: acepta v1, conserva todos los desbloqueos y mejoras anteriores y reconoce las viejas `loadedActions` como propiedad. Recupera el mazo básico si el guardado quedó vacío o inválido. Se quitan los campos de carga y su marcador inicial del modelo nuevo. Se conservan los costos por uso dentro de cada partida.

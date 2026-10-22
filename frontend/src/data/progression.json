@@ -7,11 +7,9 @@
     "bajar_hinchas",
     "refuerzos",
     "jueguitos",
-    "coimear_comisario",
-    "cortar_luz",
-    "presidente_fifa"
+    "coimear_comisario"
   ],
-  "unlockCosts": {},
+  "unlockCosts": { "cortar_luz": 250, "presidente_fifa": 400 },
   "busUpgrades": {
     "vida": {
       "name": "Chapa reforzada",
@@ -34,14 +32,6 @@
       "baseCost": 160,
       "costMultiplier": 1.6
     }
-  },
-  "specialCardCosts": {
-    "bajar_hinchas": 0,
-    "refuerzos": 0,
-    "presidente_fifa": 0,
-    "coimear_comisario": 0,
-    "cortar_luz": 0,
-    "jueguitos": 0
   },
   "actionUpgrades": {
     "maxLevel": 5,

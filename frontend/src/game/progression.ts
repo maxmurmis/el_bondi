@@ -7,7 +7,8 @@ import type { Outcome } from './sim';
  * Progress between runs. Pure functions: every change returns a new Progress.
  *
  *   run ends ──▶ applyRunResult (pays pesos, marks level cleared)
- *   shop     ──▶ buyBusUpgrade · buyActionLevel · unlockAction
+ *   shop     ──▶ buyBusUpgrade · buyActionLevel
+ *   deck     ──▶ unlockAction (permanent ownership) · setDeck
  *   run starts ─▶ applyUpgrades(balance, progress) ──▶ createSim(level, { balance })
  */
 
@@ -19,8 +20,6 @@ export interface ProgressionConfig {
   startingActions: string[];
   unlockCosts: Record<string, number>;
   busUpgrades: Record<BusUpgradeId, { name: string; description: string; perLevel: number; baseCost: number; costMultiplier: number }>;
-  /** Buying a card arms it for one coming run. Its in-run cost is still paid on every use. */
-  specialCardCosts: Record<string, number>;
   actionUpgrades: {
     maxLevel: number;
     powerPerLevel: number;
@@ -34,9 +33,7 @@ export interface ProgressionConfig {
 export const progression = raw as ProgressionConfig;
 
 export interface Progress {
-  version: 1;
-  /** Migration marker: grant the initial pack once, never refill cards on every reload. */
-  starterDeckGranted: boolean;
+  version: 2;
   pesos: number;
   clearedLevels: string[];
   unlockedActions: string[];
@@ -44,8 +41,6 @@ export interface Progress {
   actionLevels: Record<string, number>;
   /** Level of each bus upgrade, starting at 0. */
   busLevels: Record<BusUpgradeId, number>;
-  /** Special cards bought in the workshop for the next trip only. Cleared after the trip. */
-  loadedActions: string[];
   deck: string[];
 }
 
@@ -53,14 +48,12 @@ export type PurchaseResult = 'ok' | 'no_money' | 'max_level' | 'locked' | 'alrea
 
 export function defaultProgress(cfg: ProgressionConfig = progression): Progress {
   return {
-    version: 1,
-    starterDeckGranted: true,
+    version: 2,
     pesos: 0,
     clearedLevels: [],
     unlockedActions: [...cfg.startingActions],
     actionLevels: Object.fromEntries(cfg.startingActions.map((a) => [a, 1])),
     busLevels: { vida: 0, blindaje: 0, ataque: 0 },
-    loadedActions: [...defaultBalance.defaultDeck],
     deck: [...defaultBalance.defaultDeck],
   };
 }
@@ -93,9 +86,11 @@ export function loadProgress(storage: Pick<Storage, 'getItem'> | undefined, key 
   try {
     const text = storage?.getItem(key);
     if (!text) return fresh;
-    const p = JSON.parse(text) as Partial<Progress>;
-    if (p.version !== 1) return fresh;
-    const unlocked = (p.unlockedActions ?? []).filter((a) => defaultBalance.actions[a]);
+    const p = JSON.parse(text) as Omit<Partial<Progress>, 'version'> & { version?: number; loadedActions?: string[] };
+    if (p.version !== 1 && p.version !== 2) return fresh;
+    // Keep all existing ownership/upgrades. Old one-round cards become permanently owned;
+    // the obsolete loading step is never required again, including for old empty saves.
+    const unlocked = [...new Set([...(p.unlockedActions ?? []), ...(p.loadedActions ?? [])].filter((a) => defaultBalance.actions[a]))];
     for (const a of fresh.unlockedActions) if (!unlocked.includes(a)) unlocked.push(a);
     const actionLevels: Record<string, number> = {};
     for (const a of unlocked) {
@@ -107,22 +102,16 @@ export function loadProgress(storage: Pick<Storage, 'getItem'> | undefined, key 
       const lvl = Math.floor(Number(p.busLevels?.[id] ?? 0)) || 0;
       busLevels[id] = Math.max(0, lvl);
     }
-    // Existing accounts stranded by the previous empty-deck flow get the same starter pack.
-    // Once a round has been completed, empty cards still mean a workshop reload is required.
-    const needsStarter = p.starterDeckGranted !== true && !(p.clearedLevels?.length) && !(p.loadedActions?.length) && (p.deck ?? []).every((a) => !!defaultBalance.actions[a]);
-    const loadedActions = [...new Set((needsStarter ? fresh.loadedActions : p.loadedActions ?? []).filter((a) => unlocked.includes(a)))];
-    const deck = (needsStarter ? fresh.deck : p.deck ?? []).filter((a) => loadedActions.includes(a));
+    const deck = (p.deck ?? []).filter((a) => unlocked.includes(a));
     return {
-      version: 1,
-      starterDeckGranted: true,
+      version: 2,
       // `dollars` is the field name saved before the currency became pesos.
       pesos: Math.max(0, Math.floor(Number(p.pesos ?? (p as { dollars?: number }).dollars) || 0)),
       clearedLevels: (p.clearedLevels ?? []).filter((id) => levels.some((l) => l.id === id)),
       unlockedActions: unlocked,
       actionLevels,
       busLevels,
-      loadedActions,
-      deck: new Set(deck).size === defaultBalance.deckSize ? deck : [],
+      deck: deck.length === defaultBalance.deckSize && new Set(deck).size === defaultBalance.deckSize ? deck : fresh.deck,
     };
   } catch {
     return fresh;
@@ -164,15 +153,6 @@ export function buyBusUpgrade(p: Progress, id: BusUpgradeId): { progress: Progre
   };
 }
 
-/** Buy a special card in the workshop. It remains available only for the upcoming run. */
-export function buyActionCard(p: Progress, actionId: string): { progress: Progress; result: PurchaseResult } {
-  const cost = progression.specialCardCosts[actionId];
-  if (!defaultBalance.actions[actionId] || cost === undefined) return { progress: p, result: 'unknown' };
-  if (p.loadedActions.includes(actionId)) return { progress: p, result: 'already_unlocked' };
-  if (p.pesos < cost) return { progress: p, result: 'no_money' };
-  return { progress: { ...p, pesos: p.pesos - cost, loadedActions: [...p.loadedActions, actionId] }, result: 'ok' };
-}
-
 export function buyActionLevel(p: Progress, actionId: string): { progress: Progress; result: PurchaseResult } {
   if (!defaultBalance.actions[actionId]) return { progress: p, result: 'unknown' };
   if (!p.unlockedActions.includes(actionId)) return { progress: p, result: 'locked' };
@@ -203,7 +183,7 @@ export function unlockAction(p: Progress, actionId: string): { progress: Progres
 
 /** Replace the deck. Returns the same progress if the deck is not valid. */
 export function setDeck(p: Progress, deck: string[]): Progress {
-  const valid = deck.length === defaultBalance.deckSize && new Set(deck).size === deck.length && deck.every((a) => p.loadedActions.includes(a));
+  const valid = deck.length === defaultBalance.deckSize && new Set(deck).size === deck.length && deck.every((a) => p.unlockedActions.includes(a));
   return valid ? { ...p, deck: [...deck] } : p;
 }
 
@@ -247,5 +227,5 @@ export function applyRunResult(p: Progress, levelIndex: number, outcome: Outcome
   const payout = runPayout(p, levelIndex, outcome, earned);
   const id = levels[levelIndex].id;
   const cleared = outcome === 'victory' && !p.clearedLevels.includes(id) ? [...p.clearedLevels, id] : p.clearedLevels;
-  return { progress: { ...p, pesos: p.pesos + payout.pesos, clearedLevels: cleared, loadedActions: [], deck: [] }, payout };
+  return { progress: { ...p, pesos: p.pesos + payout.pesos, clearedLevels: cleared }, payout };
 }

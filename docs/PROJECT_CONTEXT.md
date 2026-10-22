@@ -72,7 +72,7 @@ Lógica pura en `game/boss.ts`, parámetros en `data/boss.json`, presentación e
 
 ## Taller y QTE — 2026-10-21
 
-- El Taller separa mejoras fijas ilimitadas de cartas por partida. Las cartas se cargan antes de salir, se cobran por uso y vencen cuando termina la ronda.
+- El Taller separa mejoras fijas ilimitadas de mejoras de habilidades. Las cartas son propiedad permanente; se eligen en Armá tu mazo y se cobran por uso en partida.
 - Refuerzos y Bajar hinchas escalan de manera directa con el nivel de Ataque; sus mejoras propias reducen costo y recarga. Las demás especiales también mejoran su efecto.
 - La calle suma Trapito, Cordón policial y Loco del palo; sus reglas viven en `data/balance.json` y sus posiciones reutilizan lotes legales definidos por `data/encounters.json`.
 - Dos interrupciones de habilidad manual agregan presión: el Gordo Ventilador y el Móvil del Canal. Cada derrota o escape muestra su escena breve picture-in-picture.
@@ -81,9 +81,13 @@ Catálogo y prompts: `docs/arte/PROMPTS_GPT.md`. Validación: `docs/BALANCE_2026
 
 ## Reparaciones de jugabilidad y lectura visual — 2026-10-22
 
-- Una cuenta nueva recibe equipados Bajar hinchas, Refuerzos, Jueguitos y Coimear al comisario. Guardados iniciales vacíos recuperan este mazo sin perder ahorros. Al terminar la ronda, las cartas siguen necesitando recarga gratuita en el Taller.
-- El Taller tiene secciones Bondi, Cargar cartas y Mejorar especiales. Los niveles especiales son permanentes (1–5), con precios, efecto, costo y recarga definidos en `data/progression.json`.
+- Una cuenta nueva recibe equipados Bajar hinchas, Refuerzos, Jueguitos y Coimear al comisario. Guardados vacíos recuperan este mazo sin perder ahorros. Las cartas y la selección del mazo se conservan al terminar cualquier ronda.
+- El Taller tiene únicamente Bondi y Mejorar especiales. Los niveles especiales son permanentes (1–5), con precios, efecto, costo y recarga definidos en `data/progression.json`. Sólo se mejoran habilidades que ya se poseen.
 - Pasiva seleccionable en campaña y boss: Disparar (por defecto), Reparar o Acelerar. El bondi siempre dispara: con Reparar o Acelerar el disparo pierde daño a cambio de vida por segundo o velocidad. Los números viven en `data/interaction.json` (`passive`). Si la pasiva apagara el disparo, las defensas no morirían y los cortes de calle frenarían el bondi para siempre.
 - Ventilador con hoja de cuatro poses y clicks detectados en coordenadas de pantalla, contador visible y empuje persistente; 8 impactos ganan el evento. Pausa detiene su reloj.
 - Jueguitos usa cuatro poses de futbolista, pelota animada aparte y sprites de los blancos. Gorilón usa poses nuevas sin pared incrustada y la fachada de la arena como oclusión real.
 - La salida tiene un pórtico a cuadros y señal en el borde de pantalla. Los balconeros son inmóviles, con casa y balcón alineados, y tiran macetas desde su altura real.
+
+## Propiedad de cartas y armado del mazo — corrección de Max, 2026-10-22
+
+Se elimina la carga gratuita y el vencimiento por ronda. Las cuatro básicas siempre están disponibles; Cortar luz ($250) y Presidente AFA ($400) se compran una única vez desde su ficha en Armá tu mazo. Se eligen cuatro cartas de la colección propia sin pasar por el Taller. Cada uso sigue costando monedas dentro de la partida. El Taller queda exclusivamente para mejoras del bondi y habilidades. Guardado v2: migra cartas, niveles, selección, ahorros y niveles ganados de v1 sin revocar desbloqueos existentes.

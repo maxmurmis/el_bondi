@@ -137,7 +137,7 @@ sprites generados por ChatGPT.
 
 - Tutorial de 30 segundos.
 - Ajuste fino del balance con los datos de `runs`.
-- ✅ Taller de mejoras fijas ilimitadas, cartas de una ronda, tres enemigos de calle y dos quick-time events (2026-10-21).
+- ✅ Taller de mejoras fijas ilimitadas y habilidades, colección permanente de cartas, tres enemigos de calle y dos quick-time events (2026-10-21; cartas corregidas el 2026-10-22).
 
 ## Fuera de alcance del MVP
 
