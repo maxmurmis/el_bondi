@@ -83,7 +83,7 @@ Catálogo y prompts: `docs/arte/PROMPTS_GPT.md`. Validación: `docs/BALANCE_2026
 
 - Una cuenta nueva recibe equipados Bajar hinchas, Refuerzos, Jueguitos y Coimear al comisario. Guardados iniciales vacíos recuperan este mazo sin perder ahorros. Al terminar la ronda, las cartas siguen necesitando recarga gratuita en el Taller.
 - El Taller tiene secciones Bondi, Cargar cartas y Mejorar especiales. Los niveles especiales son permanentes (1–5), con precios, efecto, costo y recarga definidos en `data/progression.json`.
-- Pasiva seleccionable en campaña y boss: Disparar (por defecto), Reparar (18 HP/s) o Acelerar (×1,5). Reparar y acelerar sustituyen el disparo automático; las cartas siguen disponibles.
+- Pasiva seleccionable en campaña y boss: Disparar (por defecto), Reparar o Acelerar. El bondi siempre dispara: con Reparar o Acelerar el disparo pierde daño a cambio de vida por segundo o velocidad. Los números viven en `data/interaction.json` (`passive`). Si la pasiva apagara el disparo, las defensas no morirían y los cortes de calle frenarían el bondi para siempre.
 - Ventilador con hoja de cuatro poses y clicks detectados en coordenadas de pantalla, contador visible y empuje persistente; 8 impactos ganan el evento. Pausa detiene su reloj.
 - Jueguitos usa cuatro poses de futbolista, pelota animada aparte y sprites de los blancos. Gorilón usa poses nuevas sin pared incrustada y la fachada de la arena como oclusión real.
 - La salida tiene un pórtico a cuadros y señal en el borde de pantalla. Los balconeros son inmóviles, con casa y balcón alineados, y tiran macetas desde su altura real.

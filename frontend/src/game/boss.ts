@@ -3,7 +3,7 @@ import { balance as defaultBalance, type Balance } from './balance';
 import type { Point } from './levels';
 import type { Outcome, SimOptions, UseActionResult } from './sim';
 import { createRng } from './rng';
-import { passiveRepair, passiveSpeed, type PassiveMode } from './passive';
+import { passiveAttackFactor, passiveRepair, passiveSpeed, type PassiveMode } from './passive';
 
 export type MinionKind = 'trepador' | 'cascotero' | 'abanderado';
 export type BossPhase = 'emerge' | 'laugh' | 'windup' | 'impact' | 'vulnerable' | 'chant' | 'hide' | 'hidden';
@@ -207,14 +207,13 @@ function spawn(s: BossState) {
 
 function busShot(s: BossState, dt: number) {
   s.bus.cooldownMs = Math.max(0, s.bus.cooldownMs - dt);
-  if (s.bus.passive !== 'shoot') return;
   if (s.bus.cooldownMs > 0) return;
   const nearest = s.minions.filter((m) => m.hp > 0 && ringDistance(m.progress, s.bus.progress) * bossConfig.pathTiles <= s.balance.bus.basicAttack.rangeTiles)
     .sort((a, b) => ringDistance(a.progress, s.bus.progress) - ringDistance(b.progress, s.bus.progress))[0];
   const target = s.boss.phase === 'vulnerable' && bossExposed(s) ? 'boss' : nearest?.id ?? (bossExposed(s) ? 'boss' : null);
   if (target === null) return;
   s.bus.cooldownMs = s.balance.bus.basicAttack.cooldownMs;
-  damageTarget(s, target, s.balance.bus.basicAttack.damage);
+  damageTarget(s, target, s.balance.bus.basicAttack.damage * passiveAttackFactor(s.bus.passive));
   s.events.push({ kind: 'shot', target });
 }
 

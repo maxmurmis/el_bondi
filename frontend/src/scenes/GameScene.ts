@@ -9,6 +9,7 @@ import { actionTargets, chooseBranch, createSim, drainEvents, isLampPowered, nex
 import { ANIMATED_DEFENDERS, defeatAlpha, unitFrame, unitTextureKey, vehicleFrame } from '../game/unitVisual';
 import { pickFrase } from '../game/frases';
 import { clickFan, fanConfig, fanPosition, mobileConfig, rollQteSchedule, type FanQte } from '../game/fanQte';
+import { passiveFx } from './passiveFx';
 import { passiveSelector } from './passiveSelector';
 import { playActionFx } from './actionFx';
 import { drawHouse, drawLamp, drawStadium, hasTexture, sprite } from './draw';
@@ -79,6 +80,7 @@ export class GameScene extends Phaser.Scene {
   private debug = false;
   private speed = 1;
   private paused = false;
+  private passiveTick!: ReturnType<typeof passiveFx>;
   private ended = false;
   private activeQte: 'fan' | 'mobile' | null = null;
   private fanRoot: Phaser.GameObjects.Container | null = null;
@@ -292,6 +294,7 @@ export class GameScene extends Phaser.Scene {
       .setScrollFactor(0)
       .setDepth(D + 1);
     muteButton(this, w - 32, 32);
+    this.passiveTick = passiveFx(this);
     passiveSelector(this, 16, 90, D + 4, () => this.sim.bus.passive, (mode) => { if (!this.paused && !this.ended) this.sim.bus.passive = mode; });
     this.exitHint = this.add.container(0, 0).setScrollFactor(0).setDepth(D + 3);
     const flag = this.add.graphics();
@@ -363,6 +366,8 @@ export class GameScene extends Phaser.Scene {
     if (!this.paused && !this.ended && this.time.now >= this.qteFreezeUntil) {
       if (this.registry.get('demo')) greedyTurn(this.sim);
       step(this.sim, Math.min(delta, MAX_FRAME_MS) * this.speed);
+      const bp = this.toScreen(this.sim.bus.pos);
+      this.passiveTick(this.sim.bus.passive, bp.x, bp.y, DEPTH.floating, delta * this.speed, this.sim.bus.hp < this.sim.bus.maxHp);
     }
     this.consumeEvents();
     this.flashes = this.flashes.filter((f) => (f.ttl -= delta) > 0);

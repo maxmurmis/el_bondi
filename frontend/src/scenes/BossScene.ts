@@ -11,6 +11,7 @@ import { FONT } from './theme';
 import { teamTexture } from './teamPaint';
 import { muteButton } from './muteButton';
 import { button } from './ui';
+import { passiveFx } from './passiveFx';
 import { passiveSelector } from './passiveSelector';
 
 const BOSS = { x: 650, y: 353 };
@@ -24,6 +25,7 @@ export class BossScene extends Phaser.Scene {
   private state!: BossState;
   private levelIndex = 3;
   private paused = false;
+  private passiveTick!: ReturnType<typeof passiveFx>;
   private endedAt: number | null = null;
   private modalShown = false;
   private arena: Phaser.GameObjects.Image | null = null;
@@ -107,6 +109,7 @@ export class BossScene extends Phaser.Scene {
     this.bars = this.add.graphics().setDepth(32);
     this.warning = this.text(640, 111, 'DERROTÁ AL BOSS · NO HAY DESTINO', 16, '#fff2ce').setOrigin(0.5, 0);
     this.warning.setBackgroundColor('#142137df').setPadding(14, 8);
+    this.passiveTick = passiveFx(this);
     passiveSelector(this, 24, 145, 34, () => this.state.bus.passive, (mode) => { if (!this.paused && this.state.outcome === 'playing') this.state.bus.passive = mode; });
 
     this.add.rectangle(0, 636, 1280, 84, 0x151f32).setOrigin(0).setDepth(30);
@@ -168,6 +171,8 @@ export class BossScene extends Phaser.Scene {
     if (!this.paused && this.state.outcome === 'playing') {
       if (this.registry.get('demo')) bossBot(this.state);
       stepBoss(this.state, Math.min(100, delta));
+      const bp = arenaPoint(this.state.bus.progress);
+      this.passiveTick(this.state.bus.passive, bp.x, bp.y, 13, delta, this.state.bus.hp < this.state.bus.maxHp);
       this.consumeEvents();
       for (const f of this.flashes) f.left -= delta;
       this.flashes = this.flashes.filter((f) => f.left > 0);

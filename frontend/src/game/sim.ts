@@ -2,7 +2,7 @@ import { balance as defaultBalance, type Balance, type DefenderId } from './bala
 import { encounterType } from './encounters';
 import { distance, nodePoint, outgoing, type LevelDef, type Point } from './levels';
 import { createRng } from './rng';
-import { passiveRepair, passiveSpeed, type PassiveMode } from './passive';
+import { passiveAttackFactor, passiveRepair, passiveSpeed, type PassiveMode } from './passive';
 
 /*
  * Pure game simulation. No Phaser here: the scene reads the state and renders it.
@@ -334,7 +334,6 @@ function busAttack(s: SimState, dtMs: number) {
   const bus = s.bus;
   const atk = s.balance.bus.basicAttack;
   bus.attackCooldownLeft = Math.max(0, bus.attackCooldownLeft - dtMs);
-  if (bus.passive !== 'shoot') return;
   if (bus.attackCooldownLeft > 0) return;
   let target: DefenderState | null = null;
   let best = Infinity;
@@ -349,7 +348,7 @@ function busAttack(s: SimState, dtMs: number) {
   if (!target) return;
   bus.attackCooldownLeft = atk.cooldownMs;
   s.events.push({ kind: 'busShot', target: target.id });
-  damageDefender(s, target, atk.damage);
+  damageDefender(s, target, atk.damage * passiveAttackFactor(bus.passive));
 }
 
 /** Advance the simulation by dtMs. Large steps are split so nothing tunnels through a range. */
