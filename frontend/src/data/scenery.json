@@ -1,0 +1,182 @@
+[
+  {
+    "id": "casa_roja",
+    "name": "Casa roja",
+    "cols": 1,
+    "rows": 1,
+    "corner": "forbidden",
+    "tall": true,
+    "passable": false
+  },
+  {
+    "id": "casa_azul",
+    "name": "Casa azul",
+    "cols": 1,
+    "rows": 1,
+    "corner": "forbidden",
+    "tall": true,
+    "passable": false
+  },
+  {
+    "id": "casa_verde",
+    "name": "Casa verde",
+    "cols": 1,
+    "rows": 1,
+    "corner": "forbidden",
+    "tall": true,
+    "passable": false
+  },
+  {
+    "id": "casa_balcon",
+    "name": "Casa con balcón",
+    "cols": 1,
+    "rows": 1,
+    "corner": "any",
+    "tall": true,
+    "passable": false
+  },
+  {
+    "id": "esquina_amarilla",
+    "name": "Esquina amarilla",
+    "cols": 1,
+    "rows": 1,
+    "corner": "required",
+    "tall": true,
+    "passable": false
+  },
+  {
+    "id": "esquina_celeste",
+    "name": "Esquina celeste",
+    "cols": 1,
+    "rows": 1,
+    "corner": "required",
+    "tall": true,
+    "passable": false
+  },
+  {
+    "id": "conventillo",
+    "name": "Conventillo",
+    "cols": 1,
+    "rows": 2,
+    "corner": "forbidden",
+    "tall": true,
+    "passable": false
+  },
+  {
+    "id": "almacen",
+    "name": "Almacén",
+    "cols": 1,
+    "rows": 2,
+    "corner": "required",
+    "tall": true,
+    "passable": false
+  },
+  {
+    "id": "comisaria",
+    "name": "Comisaría",
+    "cols": 1,
+    "rows": 2,
+    "corner": "forbidden",
+    "tall": true,
+    "passable": false
+  },
+  {
+    "id": "panaderia",
+    "name": "Panadería",
+    "cols": 1,
+    "rows": 2,
+    "corner": "forbidden",
+    "tall": true,
+    "passable": false
+  },
+  {
+    "id": "kiosco",
+    "name": "Kiosco",
+    "cols": 1,
+    "rows": 1,
+    "corner": "required",
+    "tall": true,
+    "passable": false
+  },
+  {
+    "id": "bar_esquina",
+    "name": "Bar de esquina",
+    "cols": 1,
+    "rows": 2,
+    "corner": "required",
+    "tall": true,
+    "passable": false
+  },
+  {
+    "id": "taller",
+    "name": "Taller",
+    "cols": 1,
+    "rows": 2,
+    "corner": "forbidden",
+    "tall": true,
+    "passable": false
+  },
+  {
+    "id": "club_barrio",
+    "name": "Club del barrio",
+    "cols": 2,
+    "rows": 2,
+    "corner": "forbidden",
+    "tall": true,
+    "passable": false
+  },
+  {
+    "id": "plaza_arbolada",
+    "name": "Plaza arbolada",
+    "cols": 2,
+    "rows": 2,
+    "corner": "any",
+    "tall": false,
+    "passable": true
+  },
+  {
+    "id": "plaza_cancha",
+    "name": "Plaza con canchita",
+    "cols": 2,
+    "rows": 2,
+    "corner": "any",
+    "tall": false,
+    "passable": true
+  },
+  {
+    "id": "plaza_monumento",
+    "name": "Plaza del barrio",
+    "cols": 2,
+    "rows": 2,
+    "corner": "any",
+    "tall": false,
+    "passable": true
+  },
+  {
+    "id": "pasaje",
+    "name": "Pasaje peatonal",
+    "cols": 1,
+    "rows": 2,
+    "corner": "any",
+    "tall": false,
+    "passable": true
+  },
+  {
+    "id": "patio",
+    "name": "Patio compartido",
+    "cols": 1,
+    "rows": 1,
+    "corner": "any",
+    "tall": false,
+    "passable": true
+  },
+  {
+    "id": "jardin",
+    "name": "Jardín de vereda",
+    "cols": 1,
+    "rows": 1,
+    "corner": "any",
+    "tall": false,
+    "passable": true
+  }
+]

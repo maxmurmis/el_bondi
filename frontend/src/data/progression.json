@@ -7,49 +7,41 @@
     "bajar_hinchas",
     "refuerzos",
     "jueguitos",
-    "coimear_comisario"
+    "coimear_comisario",
+    "cortar_luz",
+    "presidente_fifa"
   ],
-  "unlockCosts": {
-    "cortar_luz": 250,
-    "presidente_fifa": 400
-  },
+  "unlockCosts": {},
   "busUpgrades": {
     "vida": {
       "name": "Chapa reforzada",
       "description": "+15 % de vida por nivel",
       "perLevel": 0.15,
-      "costs": [
-        100,
-        200,
-        350,
-        550,
-        800
-      ]
+      "baseCost": 160,
+      "costMultiplier": 1.6
     },
     "blindaje": {
       "name": "Blindaje",
       "description": "−6 % de daño recibido por nivel",
       "perLevel": 0.06,
-      "costs": [
-        120,
-        240,
-        400,
-        600,
-        900
-      ]
+      "baseCost": 190,
+      "costMultiplier": 1.6
     },
     "ataque": {
       "name": "Ataque básico",
       "description": "+20 % de daño del ataque básico por nivel",
       "perLevel": 0.2,
-      "costs": [
-        100,
-        200,
-        350,
-        550,
-        800
-      ]
+      "baseCost": 160,
+      "costMultiplier": 1.6
     }
+  },
+  "specialCardCosts": {
+    "bajar_hinchas": 0,
+    "refuerzos": 0,
+    "presidente_fifa": 0,
+    "coimear_comisario": 0,
+    "cortar_luz": 0,
+    "jueguitos": 0
   },
   "actionUpgrades": {
     "maxLevel": 5,
@@ -57,10 +49,10 @@
     "costReductionPerLevel": 0.06,
     "cooldownReductionPerLevel": 0.05,
     "costs": [
-      80,
-      160,
-      280,
-      450
+      130,
+      255,
+      450,
+      720
     ]
   },
   "payout": {
@@ -69,7 +61,8 @@
     "firstClearBonus": [
       50,
       100,
-      200
+      200,
+      350
     ]
   }
 }

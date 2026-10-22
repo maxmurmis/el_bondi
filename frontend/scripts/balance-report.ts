@@ -9,7 +9,7 @@ import { PROFILES } from '../src/game/profiles';
 console.log('Columnas: idle = sin acciones · el resto = bot greedy con el perfil de mejoras indicado');
 for (const level of levels) {
   console.log(`\n${level.name}`);
-  for (const route of allRoutes(level)) {
+  for (const route of (level.mode === 'boss' ? [[]] : allRoutes(level))) {
     const idle = runHeadless(level, 'idle', { seed: 1 }, route);
     const cells = [`idle ${idle.outcome === 'victory' ? 'gana' : '  - '}`];
     let earned = 0;
@@ -19,7 +19,7 @@ for (const level of levels) {
       cells.push(`${name} ${r.outcome === 'victory' ? String(r.hpLeft).padStart(4) : '  - '}`);
     }
     const len = routeLength(level, route);
-    console.log(`  ${route.join('→').padEnd(36)} ${String(len).padStart(3)}t  ${cells.join('  ')}  ganado $${earned}`);
+    console.log(`  ${(level.mode === 'boss' ? 'Arena Gorilón (esquiva activa)' : route.join('→')).padEnd(36)} ${String(len).padStart(3)}t  ${cells.join('  ')}  ganado $${earned}`);
   }
 }
 console.log('\nNúmero = vida al llegar · "-" = pierde');

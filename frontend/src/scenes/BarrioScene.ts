@@ -342,22 +342,22 @@ export class BarrioScene extends Phaser.Scene {
   // ── Destination sign ─────────────────────────────────────────────────────────────────────
 
   private drawSign(w: number) {
-    const x = 192;
-    const y = 56;
+    const x = 320;
+    const y = 52;
     const sw = w - 2 * x;
-    const sh = 120;
+    const sh = 76;
     const g = this.add.graphics().setDepth(30);
-    chamferBox(g, x - 8, y - 8, sw + 16, sh + 16, 0x2b2f3a, NAVY);
-    g.fillStyle(0x3d4352, 1).fillRect(x - 4, y - 4, sw + 8, 4);
-    chamferBox(g, x, y, 124, sh, 0x050505, 0x050505);
-    chamferBox(g, x + 132, y, sw - 132, sh, 0x050505, 0x050505);
+    chamferBox(g, x - 6, y - 6, sw + 12, sh + 12, 0x2b2f3a, NAVY);
+    g.fillStyle(0x3d4352, 1).fillRect(x - 2, y - 2, sw + 4, 4);
+    chamferBox(g, x, y, 80, sh, 0x050505, 0x050505);
+    chamferBox(g, x + 88, y, sw - 88, sh, 0x050505, 0x050505);
     // Bolts.
     for (const bx of [x - 2, x + sw - 2]) g.fillStyle(0x8a90a0, 1).fillRect(bx, y + sh / 2 - 2, 4, 4);
-    this.numberLed = new LedPanel(this, x + 14, y + 36, 16, 6);
+    this.numberLed = new LedPanel(this, x + 8, y + 24, 16, 4);
     this.numberLed.g.setDepth(31);
-    this.bigLed = new LedPanel(this, x + 142, y + 12, Math.floor((sw - 152) / 7), 7);
+    this.bigLed = new LedPanel(this, x + 96, y + 8, Math.floor((sw - 104) / 5), 5);
     this.bigLed.g.setDepth(31);
-    this.smallLed = new LedPanel(this, x + 142, y + 76, Math.floor((sw - 152) / 4), 4);
+    this.smallLed = new LedPanel(this, x + 96, y + 50, Math.floor((sw - 104) / 3), 3);
     this.smallLed.g.setDepth(31);
   }
 

@@ -4,7 +4,7 @@ import { getSettings, setSettings } from './store';
 import { COLORS, FONT } from './theme';
 import { button } from './ui';
 
-/** Volume and music on/off. Changes apply and save immediately. */
+/** Volume, music on/off and next song. Changes apply and save immediately. */
 export class OptionsScene extends Phaser.Scene {
   constructor() {
     super('options');
@@ -50,6 +50,14 @@ export class OptionsScene extends Phaser.Scene {
       setSettings(this, { ...getSettings(this), musicOn: !getSettings(this).musicOn });
       this.redraw();
     }, { fill: s.musicOn ? 0x2e7d32 : 0x2b303b, fontSize: 18 });
+
+    this.add.text(280, 390, 'Canción', { fontFamily: FONT, fontSize: '24px', color: COLORS.text });
+    this.add.text(480, 394, music.songName, { fontFamily: FONT, fontSize: '22px', color: COLORS.gold });
+    button(this, 800, 380, 200, 48, '⏭ Siguiente', () => {
+      music.unlock();
+      music.next();
+      this.redraw();
+    }, { fontSize: 18 });
 
     button(this, 80, 640, 200, 44, '← Volver (Esc)', () => this.scene.start('menu'));
   }

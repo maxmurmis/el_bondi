@@ -1,18 +1,17 @@
+import { bossBot, createBoss, stepBoss } from './boss';
 import { balance } from './balance';
-import { levels, outgoing, type LevelDef } from './levels';
+import { distance, levels, outgoing, type LevelDef } from './levels';
 import {
   applyRunResult,
   applyUpgrades,
   BUS_UPGRADE_IDS,
-  buyActionLevel,
+  buyActionCard,
   buyBusUpgrade,
   defaultProgress,
   isLevelUnlocked,
-  nextActionCost,
   nextBusCost,
   progression,
   setDeck,
-  unlockAction,
   type Progress,
 } from './progression';
 import { actionTargets, chooseBranch, createSim, step, useAction, type SimOptions, type SimState } from './sim';
@@ -29,7 +28,7 @@ export type Strategy = 'idle' | 'greedy';
 export function greedyTurn(s: SimState) {
   for (const actionId of s.deck) {
     const action = s.balance.actions[actionId];
-    if (s.coins < action.cost || s.actionCooldownLeft[actionId] > 0) continue;
+    if (s.coins < action.cost + (action.specialCard ? s.cardTax : 0) || s.actionCooldownLeft[actionId] > 0) continue;
     const targets = actionTargets(s, actionId);
     if (targets.length === 0) continue;
     const isDamage = action.kind === 'area_damage' || action.kind === 'single_damage';
@@ -48,6 +47,8 @@ export interface RunResult {
   kills: number;
   coins: number;
   earned: number;
+  combatFraction: number;
+  maxIdleMs: number;
 }
 
 /** Play a level to the end with a strategy and return the summary. */
@@ -57,6 +58,14 @@ export function runHeadless(
   opts: SimOptions = {},
   route?: string[],
 ): RunResult {
+  if (level.mode === 'boss') {
+    const s = createBoss(opts);
+    while (s.outcome === 'playing' && s.timeMs < 10 * 60 * 1000) {
+      if (strategy === 'greedy') bossBot(s); else s.bus.direction = 0;
+      stepBoss(s, 100); s.events = [];
+    }
+    return { outcome: s.outcome, timeMs: s.timeMs, hpLeft: Math.round(s.bus.hp), kills: s.kills, coins: s.coins, earned: s.earned, combatFraction: 0, maxIdleMs: 0 };
+  }
   const s = createSim(level, opts);
   if (route) {
     for (let i = 0; i < route.length - 1; i++) {
@@ -64,12 +73,16 @@ export function runHeadless(
     }
   }
   const TICK = 100;
+  let combatMs = 0, idleMs = 0, maxIdleMs = 0;
   while (s.outcome === 'playing' && s.timeMs < 10 * 60 * 1000) {
     if (strategy === 'greedy') greedyTurn(s);
     step(s, TICK);
+    if (s.defenders.some((d) => d.alive && d.revealed && distance(d.pos, s.bus.pos) <= s.balance.bus.basicAttack.rangeTiles)) {
+      combatMs += TICK; idleMs = 0;
+    } else { idleMs += TICK; maxIdleMs = Math.max(maxIdleMs, idleMs); }
     s.events = [];
   }
-  return { outcome: s.outcome, timeMs: s.timeMs, hpLeft: Math.round(s.bus.hp), kills: s.kills, coins: s.coins, earned: s.earned };
+  return { outcome: s.outcome, timeMs: s.timeMs, hpLeft: Math.round(s.bus.hp), kills: s.kills, coins: s.coins, earned: s.earned, combatFraction: combatMs / s.timeMs, maxIdleMs };
 }
 
 /*
@@ -88,19 +101,15 @@ function cheapestPurchase(p: Progress): Progress | null {
   const options: Array<{ cost: number; apply: () => Progress }> = [];
   for (const id of BUS_UPGRADE_IDS) {
     const cost = nextBusCost(p, id);
-    if (cost !== null) options.push({ cost, apply: () => buyBusUpgrade(p, id).progress });
+    options.push({ cost, apply: () => buyBusUpgrade(p, id).progress });
   }
-  for (const a of p.deck) {
-    const cost = nextActionCost(p, a);
-    if (cost !== null) options.push({ cost, apply: () => buyActionLevel(p, a).progress });
-  }
-  for (const [a, cost] of Object.entries(progression.unlockCosts)) {
-    if (!p.unlockedActions.includes(a)) {
+  for (const [a, cost] of Object.entries(progression.specialCardCosts)) {
+    if (!p.loadedActions.includes(a)) {
       options.push({
         cost,
         apply: () => {
-          const next = unlockAction(p, a).progress;
-          return setDeck(next, [...next.deck.slice(0, -1), a]);
+          const next = buyActionCard(p, a).progress;
+          return next.loadedActions.length >= balance.deckSize ? setDeck(next, next.loadedActions.slice(0, balance.deckSize)) : next;
         },
       });
     }

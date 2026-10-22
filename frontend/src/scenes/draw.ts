@@ -12,9 +12,9 @@ export function hasTexture(scene: Phaser.Scene, key: string) {
 /** Add an image scaled to its spec display height, anchored at its feet (`anchorY` of the spec). */
 export function sprite(scene: Phaser.Scene, key: string, x: number, y: number) {
   const spec = ASSET_BY_KEY[key];
-  const img = scene.add.image(x, y, key).setOrigin(0.5, spec?.anchorY ?? 1);
+  const img = scene.add.image(x, y, key, spec?.frames ? 0 : undefined).setOrigin(0.5, spec?.anchorY ?? 1);
   const display = spec?.display;
-  if (display) img.setScale(display / img.height);
+  if (display) img.setScale(display / img.frame.height);
   return img;
 }
 

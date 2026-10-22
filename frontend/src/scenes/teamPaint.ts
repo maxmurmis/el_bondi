@@ -49,6 +49,11 @@ export function teamTexture(scene: Phaser.Scene, source: string, colores: [strin
     }
   }
   ctx.putImageData(out, 0, 0);
+  // Preserve sprite-sheet rectangles in the downsampled team texture.
+  for (const name of scene.textures.get(source).getFrameNames(false)) {
+    const frame = scene.textures.getFrame(source, name);
+    tex.add(name, 0, frame.cutX / ART_PX, frame.cutY / ART_PX, frame.cutWidth / ART_PX, frame.cutHeight / ART_PX);
+  }
   tex.refresh();
   tex.setFilter(Phaser.Textures.FilterMode.NEAREST);
   return key;

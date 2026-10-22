@@ -1,0 +1,7 @@
+{
+  "walkFrameMs": 150,
+  "stonePoseMs": 320,
+  "phonePoseMs": 1100,
+  "defeatFadeMs": 1800,
+  "vehicleFrameMs": 140
+}

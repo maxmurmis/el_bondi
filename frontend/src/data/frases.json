@@ -1,9 +1,12 @@
 [
-  { "texto": "¡Barrilete cósmico!", "autor": "Víctor Hugo Morales" },
-  { "texto": "¿Qué mirás, bobo? Andá pa'llá.", "autor": "Lionel Messi" },
-  { "texto": "Se le escapó la tortuga.", "autor": "Diego Maradona" },
-  { "texto": "¡Ta ta ta ta ta ta! ¡Goooool!", "autor": "Relato de cancha" },
-  { "texto": "¡A cobrar a la ventanilla!", "autor": "Dicho de tribuna" },
-  { "texto": "¡Dale campeón, dale campeón!", "autor": "La tribuna" },
-  { "texto": "Con vos a todas partes.", "autor": "El Bondi" }
+  { "texto": "No hay victoria sin sufrimiento.", "autor": "Diego Maradona" },
+  { "texto": "El fútbol es la suma de pequeños detalles.", "autor": "Jorge Valdano" },
+  { "texto": "El fútbol es alegría, alegría es el fútbol.", "autor": "Ronaldinho" },
+  { "texto": "En un equipo de fútbol, el más importante es el equipo.", "autor": "Pelé" },
+  { "texto": "En el fútbol, como en la vida, nada es imposible.", "autor": "Cristiano Ronaldo" },
+  { "texto": "No importa cuántas veces caigas, lo importante es cuántas veces te levantes.", "autor": "David Beckham" },
+  { "texto": "La victoria es el objetivo, la lucha es el camino, la unidad es la fuerza.", "autor": "Alex Ferguson" },
+  { "texto": "El fútbol es un juego de pasión y corazón.", "autor": "Thierry Henry" },
+  { "texto": "El fútbol es el arte de hacer feliz a la gente.", "autor": "Ronaldinho" },
+  { "texto": "El fútbol es una religión y el estadio es nuestra iglesia.", "autor": "Diego Maradona" }
 ]

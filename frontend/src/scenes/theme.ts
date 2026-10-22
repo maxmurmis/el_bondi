@@ -7,6 +7,9 @@ export const DEFENDER_LOOK: Record<DefenderId, { color: number; radius: number; 
   sindicalista: { color: 0x7d8796, radius: 11, label: 'S' },
   musicalizador: { color: 0xf2c200, radius: 12, label: 'M' },
   balconero: { color: 0x8e3fb5, radius: 11, label: 'Bc' },
+  trapito: { color: 0xffa726, radius: 9, label: 'T' },
+  cordon: { color: 0x5d7bff, radius: 16, label: 'POL' },
+  loco_palo: { color: 0xe57373, radius: 13, label: 'LP' },
 };
 
 export const COLORS = {

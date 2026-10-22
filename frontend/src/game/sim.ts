@@ -1,6 +1,8 @@
 import { balance as defaultBalance, type Balance, type DefenderId } from './balance';
+import { encounterType } from './encounters';
 import { distance, nodePoint, outgoing, type LevelDef, type Point } from './levels';
 import { createRng } from './rng';
+import { passiveRepair, passiveSpeed, type PassiveMode } from './passive';
 
 /*
  * Pure game simulation. No Phaser here: the scene reads the state and renders it.
@@ -21,6 +23,10 @@ import { createRng } from './rng';
 export interface DefenderState {
   id: number;
   type: DefenderId;
+  variant: number;
+  moving: boolean;
+  actedAtMs: number;
+  defeatedAtMs: number;
   pos: Point;
   /** Center of the leash: the defender never strays farther than leashTiles from here. */
   home: Point;
@@ -36,6 +42,7 @@ export interface DefenderState {
 }
 
 export interface BusState {
+  passive: PassiveMode;
   from: string;
   to: string;
   traveled: number;
@@ -44,6 +51,8 @@ export interface BusState {
   maxHp: number;
   attackCooldownLeft: number;
   slowed: boolean;
+  /** A police cordon is physically closing the current street. */
+  blocked: boolean;
 }
 
 export type SimEvent =
@@ -53,6 +62,7 @@ export type SimEvent =
   | { kind: 'defenderKilled'; target: number; reward: number }
   | { kind: 'actionUsed'; action: string; targets: number[]; delayMs: number }
   | { kind: 'actionLanded'; action: string; targets: number[] }
+  | { kind: 'trapitoTheft'; source: number; coins: number }
   | { kind: 'forkTaken'; node: string; to: string; random: boolean };
 
 export type Outcome = 'playing' | 'victory' | 'defeat';
@@ -71,9 +81,12 @@ export interface SimState {
   choices: Record<string, string>;
   outcome: Outcome;
   /** Actions already paid for whose effect lands when their animation arrives. */
-  pending: Array<{ action: string; targets: Array<{ id: number; effect: number }>; landsAtMs: number }>;
+  pending: Array<{ action: string; targets: Array<{ id: number; effect: number }>; origin: Point; landsAtMs: number }>;
+  powerOutages: Array<{ center: Point; radius: number; untilMs: number }>;
   events: SimEvent[];
   kills: number;
+  /** Applied by a failed Channel van QTE: every special-card use costs extra coins this run. */
+  cardTax: number;
   rng: () => number;
 }
 
@@ -88,11 +101,16 @@ export function createSim(level: LevelDef, opts: SimOptions = {}): SimState {
   const deck = opts.deck ?? b.defaultDeck;
   const first = outgoing(level, level.start)[0];
   const defenders = level.defenders.map((d, i) => {
-    const stats = b.defenders[d.type];
+    const type = encounterType(level.id, i, d.type);
+    const stats = b.defenders[type];
     const hp = Math.round(stats.hp * level.difficulty.hpMultiplier);
     return {
       id: i,
-      type: d.type,
+      type,
+      variant: d.variant ?? i % 3,
+      moving: false,
+      actedAtMs: -Infinity,
+      defeatedAtMs: -Infinity,
       pos: { x: d.col, y: d.row },
       home: { x: d.col, y: d.row },
       wanderTarget: null,
@@ -111,6 +129,7 @@ export function createSim(level: LevelDef, opts: SimOptions = {}): SimState {
     balance: b,
     timeMs: 0,
     bus: {
+      passive: 'shoot',
       from: level.start,
       to: first,
       traveled: 0,
@@ -119,6 +138,7 @@ export function createSim(level: LevelDef, opts: SimOptions = {}): SimState {
       maxHp: b.bus.maxHp,
       attackCooldownLeft: 0,
       slowed: false,
+      blocked: false,
     },
     defenders,
     coins: 0,
@@ -128,8 +148,10 @@ export function createSim(level: LevelDef, opts: SimOptions = {}): SimState {
     choices: {},
     outcome: 'playing',
     pending: [],
+    powerOutages: [],
     events: [],
     kills: 0,
+    cardTax: 0,
     rng: createRng(opts.seed ?? 1),
   };
 }
@@ -161,6 +183,7 @@ function clampToLeash(p: Point, center: Point, radius: number, level: LevelDef):
 
 function moveToward(d: DefenderState, target: Point, maxStep: number): boolean {
   const dist = distance(d.pos, target);
+  d.moving = dist > 0.001 && maxStep > 0;
   if (dist <= maxStep) {
     d.pos = { ...target };
     return true;
@@ -172,6 +195,7 @@ function moveToward(d: DefenderState, target: Point, maxStep: number): boolean {
 /** Chase the bus while it is close to home, otherwise wander inside the leash. */
 function moveDefenders(s: SimState, dtMs: number) {
   for (const d of s.defenders) {
+    d.moving = false;
     if (!isActive(d)) continue;
     const stats = s.balance.defenders[d.type];
     const stepLen = (stats.speedTilesPerSec * dtMs) / 1000;
@@ -216,6 +240,8 @@ function damageDefender(s: SimState, d: DefenderState, amount: number) {
   if (d.hp <= 0) {
     d.hp = 0;
     d.alive = false;
+    d.moving = false;
+    d.defeatedAtMs = s.timeMs;
     const reward = s.balance.defenders[d.type].reward;
     s.coins += reward;
     s.earned += reward;
@@ -226,12 +252,18 @@ function damageDefender(s: SimState, d: DefenderState, amount: number) {
 
 function moveBus(s: SimState, dtMs: number) {
   const bus = s.bus;
+  const blocker = s.defenders.find((d) => isActive(d) && s.balance.defenders[d.type].roadblock && distance(d.pos, bus.pos) <= s.balance.defenders[d.type].rangeTiles);
+  bus.blocked = !!blocker;
+  if (blocker) {
+    bus.slowed = true;
+    return;
+  }
   const slow = s.defenders
     .filter((d) => isActive(d) && s.balance.defenders[d.type].slowFactor !== undefined)
     .filter((d) => distance(d.pos, bus.pos) <= s.balance.defenders[d.type].rangeTiles)
     .reduce((min, d) => Math.min(min, s.balance.defenders[d.type].slowFactor as number), 1);
   bus.slowed = slow < 1;
-  let remaining = (s.balance.bus.speedTilesPerSec * slow * dtMs) / 1000;
+  let remaining = (s.balance.bus.speedTilesPerSec * passiveSpeed(bus.passive) * slow * dtMs) / 1000;
   while (remaining > 0) {
     const a = nodePoint(s.level, bus.from);
     const b = nodePoint(s.level, bus.to);
@@ -273,16 +305,27 @@ function defendersAct(s: SimState, dtMs: number) {
     if (!isPresent(d)) continue;
     d.stunnedLeft = Math.max(0, d.stunnedLeft - dtMs);
     d.cooldownLeft = Math.max(0, d.cooldownLeft - dtMs);
-    if (!isActive(d) || d.damage <= 0) continue;
     const stats = s.balance.defenders[d.type];
+    if (!isActive(d)) continue;
     if (distance(d.pos, s.bus.pos) > stats.rangeTiles) continue;
     if (d.cooldownLeft > 0) continue;
+    d.actedAtMs = s.timeMs;
+    d.cooldownLeft = stats.cooldownMs;
+    if (stats.stealCoins !== undefined) {
+      const stolen = Math.min(s.coins, stats.stealCoins);
+      s.coins -= stolen;
+      d.alive = false;
+      d.moving = false;
+      d.defeatedAtMs = s.timeMs;
+      s.events.push({ kind: 'trapitoTheft', source: d.id, coins: stolen });
+      continue;
+    }
+    if (d.damage <= 0) continue;
     const buff = musicos
       .filter((m) => m.id !== d.id && distance(m.pos, d.pos) <= s.balance.defenders[m.type].rangeTiles)
       .reduce((max, m) => Math.max(max, s.balance.defenders[m.type].buffMultiplier as number), 1);
     const damage = d.damage * buff * (1 - s.balance.bus.armor);
     s.bus.hp -= damage;
-    d.cooldownLeft = stats.cooldownMs;
     s.events.push({ kind: 'defenderShot', source: d.id, damage });
   }
 }
@@ -291,6 +334,7 @@ function busAttack(s: SimState, dtMs: number) {
   const bus = s.bus;
   const atk = s.balance.bus.basicAttack;
   bus.attackCooldownLeft = Math.max(0, bus.attackCooldownLeft - dtMs);
+  if (bus.passive !== 'shoot') return;
   if (bus.attackCooldownLeft > 0) return;
   let target: DefenderState | null = null;
   let best = Infinity;
@@ -316,12 +360,14 @@ export function step(s: SimState, dtMs: number) {
     const dt = Math.min(MAX_TICK, left);
     left -= dt;
     s.timeMs += dt;
+    s.powerOutages = s.powerOutages.filter((outage) => outage.untilMs > s.timeMs);
     moveBus(s, dt);
     if (s.outcome !== 'playing') break;
     revealDefenders(s);
     landActions(s);
     moveDefenders(s, dt);
     defendersAct(s, dt);
+    if (s.bus.hp > 0) s.bus.hp = passiveRepair(s.bus.passive, s.bus.hp, s.bus.maxHp, dt);
     busAttack(s, dt);
     for (const a of s.deck) s.actionCooldownLeft[a] = Math.max(0, s.actionCooldownLeft[a] - dt);
     if (s.bus.hp <= 0) {
@@ -337,7 +383,10 @@ export function actionTargets(s: SimState, actionId: string): Array<{ defender: 
   const inRange = s.defenders
     .filter((d) => isPresent(d) && distance(d.pos, s.bus.pos) <= action.radiusTiles)
     .map((d) => ({ defender: d, effect: action.power * s.balance.coefficients[actionId][d.type] }));
-  if (action.kind === 'area_damage' || action.kind === 'area_stun') return inRange;
+  if (action.kind === 'area_damage' || action.kind === 'area_stun') {
+    if (action.maxTargets === undefined) return inRange;
+    return inRange.sort((a, b) => distance(a.defender.pos, s.bus.pos) - distance(b.defender.pos, s.bus.pos) || a.defender.id - b.defender.id).slice(0, action.maxTargets);
+  }
   if (inRange.length === 0) return [];
   const score = (t: { defender: DefenderState; effect: number }) =>
     action.kind === 'single_damage'
@@ -346,7 +395,12 @@ export function actionTargets(s: SimState, actionId: string): Array<{ defender: 
   return [inRange.reduce((best, t) => (score(t) > score(best) ? t : best))];
 }
 
-export type UseActionResult = 'ok' | 'not_in_deck' | 'cooldown' | 'no_coins' | 'finished';
+export type UseActionResult = 'ok' | 'not_in_deck' | 'cooldown' | 'no_coins' | 'blocked' | 'finished';
+
+/** A nearby police cordon closes the street and prevents exterior reinforcements from entering. */
+export function isRoadBlocked(s: SimState): boolean {
+  return s.defenders.some((d) => isActive(d) && s.balance.defenders[d.type].roadblock && distance(d.pos, s.bus.pos) <= s.balance.defenders[d.type].rangeTiles + 0.5);
+}
 
 /** Spend coins on an action and apply it immediately. */
 export function useAction(s: SimState, actionId: string): UseActionResult {
@@ -354,14 +408,42 @@ export function useAction(s: SimState, actionId: string): UseActionResult {
   if (!s.deck.includes(actionId)) return 'not_in_deck';
   if (s.actionCooldownLeft[actionId] > 0) return 'cooldown';
   const action = s.balance.actions[actionId];
-  if (s.coins < action.cost) return 'no_coins';
-  s.coins -= action.cost;
+  if (actionId === 'refuerzos' && isRoadBlocked(s)) return 'blocked';
+  const totalCost = action.cost + (action.specialCard ? s.cardTax : 0);
+  if (s.coins < totalCost) return 'no_coins';
+  s.coins -= totalCost;
   s.actionCooldownLeft[actionId] = action.cooldownMs;
   const targets = actionTargets(s, actionId).map((t) => ({ id: t.defender.id, effect: t.effect }));
-  s.pending.push({ action: actionId, targets, landsAtMs: s.timeMs + action.delayMs });
+  s.pending.push({ action: actionId, targets, origin: { ...s.bus.pos }, landsAtMs: s.timeMs + action.delayMs });
   s.events.push({ kind: 'actionUsed', action: actionId, targets: targets.map((t) => t.id), delayMs: action.delayMs });
   if (action.delayMs <= 0) landActions(s);
   return 'ok';
+}
+
+/** Push the bus backwards along its current route, used when the Gordo Ventilador hits it. */
+export function rewindBus(s: SimState, tiles: number) {
+  let remaining = Math.max(0, tiles);
+  while (remaining > 0) {
+    if (s.bus.traveled >= remaining) {
+      s.bus.traveled -= remaining;
+      break;
+    }
+    remaining -= s.bus.traveled;
+    const current = s.bus.from;
+    const previous = s.level.edges.find(([, to]) => to === current)?.[0];
+    if (!previous) {
+      s.bus.traveled = 0;
+      break;
+    }
+    s.bus.to = current;
+    s.bus.from = previous;
+    s.bus.traveled = distance(nodePoint(s.level, previous), nodePoint(s.level, current));
+  }
+  const a = nodePoint(s.level, s.bus.from);
+  const b = nodePoint(s.level, s.bus.to);
+  const length = distance(a, b);
+  const t = length === 0 ? 0 : s.bus.traveled / length;
+  s.bus.pos = { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t };
 }
 
 /** Apply the actions whose animation has arrived. Targets that died meanwhile are skipped. */
@@ -371,6 +453,7 @@ function landActions(s: SimState) {
   s.pending = s.pending.filter((p) => p.landsAtMs > s.timeMs);
   for (const p of due) {
     const action = s.balance.actions[p.action];
+    if (p.action === 'cortar_luz') s.powerOutages.push({ center: p.origin, radius: action.radiusTiles, untilMs: s.timeMs + action.power });
     for (const { id, effect } of p.targets) {
       const d = s.defenders[id];
       if (!d.alive) continue;
@@ -379,6 +462,11 @@ function landActions(s: SimState) {
     }
     s.events.push({ kind: 'actionLanded', action: p.action, targets: p.targets.map((t) => t.id) });
   }
+}
+
+/** Street lamps lose power only inside the cut's radius and regain it when its timer ends. */
+export function isLampPowered(s: SimState, position: Point): boolean {
+  return !s.powerOutages.some((outage) => s.timeMs < outage.untilMs && distance(outage.center, position) <= outage.radius);
 }
 
 /** Return and clear the events produced since the last call. */

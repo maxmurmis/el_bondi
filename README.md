@@ -1,7 +1,6 @@
 # El Bondi (con vos a todas partes)
 
-Juego web de **tower defense invertido** con ambientación futbolera argentina y estética de
-Clash of Clans. El jugador no pone las torres: acompaña al ómnibus de su equipo (elige el nombre y los colores), que avanza
+Juego web de **tower defense invertido** con ambientación futbolera argentina y estética pixel art arcade de los 90. El jugador no pone las torres: acompaña al ómnibus de su equipo (elige el nombre y los colores), que avanza
 solo por las calles de La Boca mientras las defensas de Boca Juniors lo atacan.
 
 Los defensores no se ven de antemano: aparecen a medida que el bondi avanza y se mueven
@@ -10,9 +9,9 @@ gasta en un mazo de 4 acciones: bajar hinchas del bondi, llamar refuerzos, coime
 cortar la luz del barrio y más. Cada acción rinde distinto contra cada tipo de defensor. En las
 bifurcaciones, el jugador elige la rama; si no elige, el bondi elige al azar.
 
-El nivel se gana cuando el bondi llega al final de la calle con vida. Cada partida paga
+Los niveles 1–3 se ganan al llegar al final de la calle con vida; el nivel 4 se gana al derrotar al Gorilón. Cada partida paga
 pesos, que se ahorran y se gastan en el Taller del bondi: más vida, blindaje, mejor ataque, acciones
-más fuertes y acciones nuevas. Los 3 niveles se abren en orden.
+más fuertes y acciones nuevas. Los 4 niveles se abren en orden; el cuarto es una boss fight.
 
 **Estado:** Fase 3 (arte). El juego está completo con formas provisorias; los prompts para
 generar el arte con ChatGPT están en [`docs/arte/PROMPTS_GPT.md`](docs/arte/PROMPTS_GPT.md).
@@ -46,7 +45,8 @@ el_bondi/
         ├── assets.ts            ← carga las imágenes que existan
         ├── assets/              ← acá van los PNG del arte (ver docs/arte/PROMPTS_GPT.md)
         ├── audio/
-        │   └── cumbia.ts        ← la música: cumbia sintetizada con Web Audio
+        │   ├── cumbia.ts        ← el reproductor: cumbia sintetizada con Web Audio
+        │   └── songs.ts         ← las 4 canciones originales (lista de reproducción)
         ├── data/                ← datos del juego, sin código
         │   ├── balance.json     ← stats de bondi, defensores y acciones; coeficientes
         │   ├── levels.json      ← mapas: nodos, tramos, bifurcaciones y defensores
@@ -72,6 +72,8 @@ el_bondi/
         └── scenes/              ← dibujo e input con Phaser
             ├── PreloadScene.ts  ← carga el arte, aplica opciones y atajos de URL
             ├── MainMenuScene.ts ← menú: Jugar · Opciones · Logros
+            ├── PlayScene.ts     ← Jugar: Nueva partida · Cargar partida (bloqueada)
+            ├── IntroScene.ts    ← texto de historia al arrancar una partida nueva
             ├── BarrioScene.ts   ← elegir colores y nombre del equipo, y el barrio a infiltrar
             ├── teamPaint.ts     ← pinta el bondi y los hinchas con los colores del equipo
             ├── DeckScene.ts     ← armado del mazo
@@ -79,7 +81,7 @@ el_bondi/
             ├── ShopScene.ts     ← Taller del bondi: mejoras y desbloqueos
             ├── GameScene.ts     ← la partida: calle, defensores, HUD, mazo, cobro y festejo al final
             ├── actionFx.ts      ← la animación de cada acción
-            ├── OptionsScene.ts  ← volumen y música
+            ├── OptionsScene.ts  ← volumen, música y siguiente canción
             ├── AchievementsScene.ts ← logros (por definir)
             ├── store.ts         ← cuenta y opciones, en memoria y en localStorage
             ├── draw.ts          ← sprite si existe, forma provisoria si no
@@ -139,3 +141,14 @@ Para publicar una versión: PR de `develop` a `main` y merge.
 
 El juego es una parodia: no usa escudos, sponsors ni caras de personas reales. Las imágenes de
 `referencias/` son material de inspiración y no se publican dentro del juego.
+
+
+## Nivel 4: El Gorilón
+
+Boss fight en la Bombonera, desbloqueada al ganar el nivel 3. Usar `?nivel=4` para probarla directamente. Avanzar: →/D; retroceder: ←/A; frenar: Espacio. Ataque básico automático; 1–4 usan el mazo; P pausa; R reinicia; Esc vuelve al mapa. Ganás al derrotar al boss, sin destino ni límite de vueltas. Parámetros en `frontend/src/data/boss.json`.
+
+## Actualización de combate y barrio (2026-10-20)
+
+36/72/108 enemigos por nivel; 4000 de vida base. Refuerzos: $45, 14 s de recarga, 65 de potencia y máximo 4 blancos. Barrio con 20 piezas de 1×1, 1×2 y 2×2, con reglas de esquina. Tres variantes por defensor, cinco poses para barra y sindicalista, micro animado, llamada AFA y faroles sensibles al corte.
+
+Datos: `scenery.json`, `neighborhood.json`, `animation.json`; lógica: `scenery.ts`, `decor.ts`, `unitVisual.ts`; catálogo: `newAssetSpecs.ts`. Validación y mediciones en [docs/BALANCE_2026-10-20.md](docs/BALANCE_2026-10-20.md).

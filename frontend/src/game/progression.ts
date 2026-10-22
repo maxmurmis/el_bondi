@@ -1,5 +1,5 @@
 import raw from '../data/progression.json';
-import { balance as defaultBalance, type Balance } from './balance';
+import { balance as defaultBalance, type Balance, type DefenderId } from './balance';
 import { levels } from './levels';
 import type { Outcome } from './sim';
 
@@ -18,7 +18,9 @@ export interface ProgressionConfig {
   currency: { name: string; symbol: string };
   startingActions: string[];
   unlockCosts: Record<string, number>;
-  busUpgrades: Record<BusUpgradeId, { name: string; description: string; perLevel: number; costs: number[] }>;
+  busUpgrades: Record<BusUpgradeId, { name: string; description: string; perLevel: number; baseCost: number; costMultiplier: number }>;
+  /** Buying a card arms it for one coming run. Its in-run cost is still paid on every use. */
+  specialCardCosts: Record<string, number>;
   actionUpgrades: {
     maxLevel: number;
     powerPerLevel: number;
@@ -33,6 +35,8 @@ export const progression = raw as ProgressionConfig;
 
 export interface Progress {
   version: 1;
+  /** Migration marker: grant the initial pack once, never refill cards on every reload. */
+  starterDeckGranted: boolean;
   pesos: number;
   clearedLevels: string[];
   unlockedActions: string[];
@@ -40,20 +44,24 @@ export interface Progress {
   actionLevels: Record<string, number>;
   /** Level of each bus upgrade, starting at 0. */
   busLevels: Record<BusUpgradeId, number>;
+  /** Special cards bought in the workshop for the next trip only. Cleared after the trip. */
+  loadedActions: string[];
   deck: string[];
 }
 
 export type PurchaseResult = 'ok' | 'no_money' | 'max_level' | 'locked' | 'already_unlocked' | 'unknown';
 
-export function defaultProgress(cfg: ProgressionConfig = progression, b: Balance = defaultBalance): Progress {
+export function defaultProgress(cfg: ProgressionConfig = progression): Progress {
   return {
     version: 1,
+    starterDeckGranted: true,
     pesos: 0,
     clearedLevels: [],
     unlockedActions: [...cfg.startingActions],
     actionLevels: Object.fromEntries(cfg.startingActions.map((a) => [a, 1])),
     busLevels: { vida: 0, blindaje: 0, ataque: 0 },
-    deck: cfg.startingActions.slice(0, b.deckSize),
+    loadedActions: [...defaultBalance.defaultDeck],
+    deck: [...defaultBalance.defaultDeck],
   };
 }
 
@@ -68,10 +76,13 @@ export function validateProgression(cfg: ProgressionConfig = progression, b: Bal
     const buyable = cfg.unlockCosts[a] !== undefined;
     if (starts === buyable) problems.push(`la acción ${a} debe estar en startingActions o en unlockCosts, no en los dos ni en ninguno`);
   }
-  for (const id of BUS_UPGRADE_IDS) if (!cfg.busUpgrades[id]) problems.push(`falta la mejora de bondi ${id}`);
+  for (const id of BUS_UPGRADE_IDS) {
+    const upgrade = cfg.busUpgrades[id];
+    if (!upgrade) problems.push(`falta la mejora de bondi ${id}`);
+    else if (upgrade.baseCost <= 0 || upgrade.costMultiplier <= 1) problems.push(`costo exponencial inválido para ${id}`);
+  }
   if (cfg.actionUpgrades.costs.length !== cfg.actionUpgrades.maxLevel - 1) problems.push('actionUpgrades.costs debe tener maxLevel - 1 precios');
-  const maxArmor = cfg.busUpgrades.blindaje.perLevel * cfg.busUpgrades.blindaje.costs.length;
-  if (maxArmor >= 1) problems.push('el blindaje al máximo no puede llegar a 100 %');
+  if (cfg.busUpgrades.blindaje.perLevel <= 0) problems.push('blindaje debe crecer por nivel');
   if (cfg.payout.firstClearBonus.length !== levels.length) problems.push('firstClearBonus debe tener un valor por nivel');
   return problems;
 }
@@ -94,18 +105,24 @@ export function loadProgress(storage: Pick<Storage, 'getItem'> | undefined, key 
     const busLevels = { ...fresh.busLevels };
     for (const id of BUS_UPGRADE_IDS) {
       const lvl = Math.floor(Number(p.busLevels?.[id] ?? 0)) || 0;
-      busLevels[id] = Math.min(progression.busUpgrades[id].costs.length, Math.max(0, lvl));
+      busLevels[id] = Math.max(0, lvl);
     }
-    const deck = (p.deck ?? []).filter((a) => unlocked.includes(a));
+    // Existing accounts stranded by the previous empty-deck flow get the same starter pack.
+    // Once a round has been completed, empty cards still mean a workshop reload is required.
+    const needsStarter = p.starterDeckGranted !== true && !(p.clearedLevels?.length) && !(p.loadedActions?.length) && (p.deck ?? []).every((a) => !!defaultBalance.actions[a]);
+    const loadedActions = [...new Set((needsStarter ? fresh.loadedActions : p.loadedActions ?? []).filter((a) => unlocked.includes(a)))];
+    const deck = (needsStarter ? fresh.deck : p.deck ?? []).filter((a) => loadedActions.includes(a));
     return {
       version: 1,
+      starterDeckGranted: true,
       // `dollars` is the field name saved before the currency became pesos.
       pesos: Math.max(0, Math.floor(Number(p.pesos ?? (p as { dollars?: number }).dollars) || 0)),
       clearedLevels: (p.clearedLevels ?? []).filter((id) => levels.some((l) => l.id === id)),
       unlockedActions: unlocked,
       actionLevels,
       busLevels,
-      deck: new Set(deck).size === defaultBalance.deckSize ? deck : fresh.deck,
+      loadedActions,
+      deck: new Set(deck).size === defaultBalance.deckSize ? deck : [],
     };
   } catch {
     return fresh;
@@ -124,9 +141,10 @@ export function isLevelUnlocked(p: Progress, levelIndex: number): boolean {
   return levelIndex === 0 || p.clearedLevels.includes(levels[levelIndex - 1]?.id);
 }
 
-/** Return the price of the next bus upgrade level, or null at max level. */
-export function nextBusCost(p: Progress, id: BusUpgradeId): number | null {
-  return progression.busUpgrades[id].costs[p.busLevels[id]] ?? null;
+/** Fixed upgrades never cap: every level costs exponentially more than the prior one. */
+export function nextBusCost(p: Progress, id: BusUpgradeId): number {
+  const upgrade = progression.busUpgrades[id];
+  return Math.round(upgrade.baseCost * Math.pow(upgrade.costMultiplier, p.busLevels[id]));
 }
 
 /** Return the price of the next level of an action, or null if locked or at max level. */
@@ -139,12 +157,20 @@ export function nextActionCost(p: Progress, actionId: string): number | null {
 export function buyBusUpgrade(p: Progress, id: BusUpgradeId): { progress: Progress; result: PurchaseResult } {
   if (!progression.busUpgrades[id]) return { progress: p, result: 'unknown' };
   const cost = nextBusCost(p, id);
-  if (cost === null) return { progress: p, result: 'max_level' };
   if (p.pesos < cost) return { progress: p, result: 'no_money' };
   return {
     progress: { ...p, pesos: p.pesos - cost, busLevels: { ...p.busLevels, [id]: p.busLevels[id] + 1 } },
     result: 'ok',
   };
+}
+
+/** Buy a special card in the workshop. It remains available only for the upcoming run. */
+export function buyActionCard(p: Progress, actionId: string): { progress: Progress; result: PurchaseResult } {
+  const cost = progression.specialCardCosts[actionId];
+  if (!defaultBalance.actions[actionId] || cost === undefined) return { progress: p, result: 'unknown' };
+  if (p.loadedActions.includes(actionId)) return { progress: p, result: 'already_unlocked' };
+  if (p.pesos < cost) return { progress: p, result: 'no_money' };
+  return { progress: { ...p, pesos: p.pesos - cost, loadedActions: [...p.loadedActions, actionId] }, result: 'ok' };
 }
 
 export function buyActionLevel(p: Progress, actionId: string): { progress: Progress; result: PurchaseResult } {
@@ -177,7 +203,7 @@ export function unlockAction(p: Progress, actionId: string): { progress: Progres
 
 /** Replace the deck. Returns the same progress if the deck is not valid. */
 export function setDeck(p: Progress, deck: string[]): Progress {
-  const valid = deck.length === defaultBalance.deckSize && new Set(deck).size === deck.length && deck.every((a) => p.unlockedActions.includes(a));
+  const valid = deck.length === defaultBalance.deckSize && new Set(deck).size === deck.length && deck.every((a) => p.loadedActions.includes(a));
   return valid ? { ...p, deck: [...deck] } : p;
 }
 
@@ -188,14 +214,17 @@ export function applyUpgrades(b: Balance, p: Progress): Balance {
   out.bus.maxHp = Math.round(b.bus.maxHp * (1 + bu.vida.perLevel * p.busLevels.vida));
   out.bus.armor = Math.min(0.9, b.bus.armor + bu.blindaje.perLevel * p.busLevels.blindaje);
   out.bus.basicAttack.damage = b.bus.basicAttack.damage * (1 + bu.ataque.perLevel * p.busLevels.ataque);
-  const au = progression.actionUpgrades;
-  for (const [id, lvl] of Object.entries(p.actionLevels)) {
-    const a = out.actions[id];
-    if (!a) continue;
-    const steps = lvl - 1;
-    a.power = b.actions[id].power * (1 + au.powerPerLevel * steps);
-    a.cost = Math.max(1, Math.round(b.actions[id].cost * (1 - au.costReductionPerLevel * steps)));
-    a.cooldownMs = Math.round(b.actions[id].cooldownMs * (1 - au.cooldownReductionPerLevel * steps));
+  for (const [id, action] of Object.entries(out.actions)) {
+    const extra = Math.max(0, (p.actionLevels[id] ?? 1) - 1);
+    const upgrades = progression.actionUpgrades;
+    action.power *= 1 + upgrades.powerPerLevel * extra;
+    action.cost = Math.max(1, Math.round(action.cost * (1 - upgrades.costReductionPerLevel * extra)));
+    action.cooldownMs = Math.round(action.cooldownMs * (1 - upgrades.cooldownReductionPerLevel * extra));
+  }
+  // Offensive squads mirror Ataque; their card upgrades improve cost/cadence.
+  for (const id of ['bajar_hinchas', 'refuerzos']) {
+    out.actions[id].power = out.bus.basicAttack.damage;
+    for (const defender of Object.keys(out.defenders) as DefenderId[]) out.coefficients[id][defender] = 1;
   }
   return out;
 }
@@ -218,5 +247,5 @@ export function applyRunResult(p: Progress, levelIndex: number, outcome: Outcome
   const payout = runPayout(p, levelIndex, outcome, earned);
   const id = levels[levelIndex].id;
   const cleared = outcome === 'victory' && !p.clearedLevels.includes(id) ? [...p.clearedLevels, id] : p.clearedLevels;
-  return { progress: { ...p, pesos: p.pesos + payout.pesos, clearedLevels: cleared }, payout };
+  return { progress: { ...p, pesos: p.pesos + payout.pesos, clearedLevels: cleared, loadedActions: [], deck: [] }, payout };
 }

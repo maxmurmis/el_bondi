@@ -1,687 +1,1684 @@
 [
- {
-  "id": "caminito",
-  "name": "Nivel 1 · Caminito",
-  "description": "La entrada al barrio. Barras y algún líder.",
-  "cols": 26,
-  "rows": 22,
-  "difficulty": {
-   "hpMultiplier": 1.0,
-   "damageMultiplier": 1.5
+  {
+    "id": "caminito",
+    "name": "Nivel 1 · Caminito",
+    "description": "La entrada al barrio. Barras y algún líder.",
+    "cols": 26,
+    "rows": 22,
+    "difficulty": {
+      "hpMultiplier": 1,
+      "damageMultiplier": 1.5
+    },
+    "nodes": {
+      "s": [
+        0,
+        10
+      ],
+      "a": [
+        8,
+        10
+      ],
+      "b1": [
+        8,
+        5
+      ],
+      "c1": [
+        16,
+        5
+      ],
+      "b2": [
+        8,
+        15
+      ],
+      "c2": [
+        16,
+        15
+      ],
+      "j": [
+        16,
+        10
+      ],
+      "e": [
+        25,
+        10
+      ]
+    },
+    "edges": [
+      [
+        "s",
+        "a"
+      ],
+      [
+        "a",
+        "b1"
+      ],
+      [
+        "b1",
+        "c1"
+      ],
+      [
+        "c1",
+        "j"
+      ],
+      [
+        "a",
+        "b2"
+      ],
+      [
+        "b2",
+        "c2"
+      ],
+      [
+        "c2",
+        "j"
+      ],
+      [
+        "j",
+        "e"
+      ]
+    ],
+    "start": "s",
+    "exit": "e",
+    "defenders": [
+      {
+        "type": "barra",
+        "col": 3,
+        "row": 8,
+        "variant": 0
+      },
+      {
+        "type": "barra",
+        "col": 6,
+        "row": 12,
+        "variant": 1
+      },
+      {
+        "type": "barra",
+        "col": 10,
+        "row": 3,
+        "variant": 2
+      },
+      {
+        "type": "barra",
+        "col": 13,
+        "row": 3,
+        "variant": 0
+      },
+      {
+        "type": "barra",
+        "col": 10,
+        "row": 7,
+        "variant": 1
+      },
+      {
+        "type": "barra",
+        "col": 18,
+        "row": 7,
+        "variant": 2
+      },
+      {
+        "type": "lider",
+        "col": 10,
+        "row": 17,
+        "variant": 0
+      },
+      {
+        "type": "lider",
+        "col": 14,
+        "row": 13,
+        "variant": 1
+      },
+      {
+        "type": "barra",
+        "col": 19,
+        "row": 8,
+        "variant": 2
+      },
+      {
+        "type": "lider",
+        "col": 22,
+        "row": 12,
+        "variant": 0
+      },
+      {
+        "type": "barra",
+        "col": 24,
+        "row": 8,
+        "variant": 1
+      },
+      {
+        "type": "barra",
+        "col": 0,
+        "row": 11,
+        "variant": 2
+      },
+      {
+        "type": "barra",
+        "col": 9,
+        "row": 10,
+        "variant": 0
+      },
+      {
+        "type": "barra",
+        "col": 12,
+        "row": 6,
+        "variant": 1
+      },
+      {
+        "type": "barra",
+        "col": 15,
+        "row": 7,
+        "variant": 2
+      },
+      {
+        "type": "lider",
+        "col": 7,
+        "row": 14,
+        "variant": 0
+      },
+      {
+        "type": "barra",
+        "col": 8,
+        "row": 16,
+        "variant": 1
+      },
+      {
+        "type": "barra",
+        "col": 17,
+        "row": 15,
+        "variant": 2
+      },
+      {
+        "type": "barra",
+        "col": 18,
+        "row": 11,
+        "variant": 0
+      },
+      {
+        "type": "barra",
+        "col": 2,
+        "row": 11,
+        "variant": 1
+      },
+      {
+        "type": "lider",
+        "col": 9,
+        "row": 8,
+        "variant": 2
+      },
+      {
+        "type": "barra",
+        "col": 14,
+        "row": 6,
+        "variant": 0
+      },
+      {
+        "type": "barra",
+        "col": 15,
+        "row": 9,
+        "variant": 1
+      },
+      {
+        "type": "barra",
+        "col": 9,
+        "row": 12,
+        "variant": 2
+      },
+      {
+        "type": "barra",
+        "col": 12,
+        "row": 16,
+        "variant": 0
+      },
+      {
+        "type": "lider",
+        "col": 17,
+        "row": 13,
+        "variant": 1
+      },
+      {
+        "type": "barra",
+        "col": 20,
+        "row": 11,
+        "variant": 2
+      },
+      {
+        "type": "barra",
+        "col": 4,
+        "row": 11,
+        "variant": 0
+      },
+      {
+        "type": "barra",
+        "col": 9,
+        "row": 6,
+        "variant": 1
+      },
+      {
+        "type": "barra",
+        "col": 8,
+        "row": 4,
+        "variant": 2
+      },
+      {
+        "type": "lider",
+        "col": 17,
+        "row": 5,
+        "variant": 0
+      },
+      {
+        "type": "barra",
+        "col": 9,
+        "row": 14,
+        "variant": 1
+      },
+      {
+        "type": "barra",
+        "col": 14,
+        "row": 16,
+        "variant": 2
+      },
+      {
+        "type": "barra",
+        "col": 15,
+        "row": 11,
+        "variant": 0
+      },
+      {
+        "type": "barra",
+        "col": 24,
+        "row": 11,
+        "variant": 1
+      },
+      {
+        "type": "lider",
+        "col": 0,
+        "row": 9,
+        "variant": 2
+      }
+    ],
+    "map": {
+      "x": 324,
+      "y": 282
+    }
   },
-  "nodes": {
-   "s": [
-    0,
-    10
-   ],
-   "a": [
-    8,
-    10
-   ],
-   "b1": [
-    8,
-    5
-   ],
-   "c1": [
-    16,
-    5
-   ],
-   "b2": [
-    8,
-    15
-   ],
-   "c2": [
-    16,
-    15
-   ],
-   "j": [
-    16,
-    10
-   ],
-   "e": [
-    25,
-    10
-   ]
+  {
+    "id": "iberlucea",
+    "name": "Nivel 2 · Del Valle Iberlucea",
+    "description": "Aparecen el sindicalista y el bombo. Dos bifurcaciones.",
+    "cols": 30,
+    "rows": 30,
+    "difficulty": {
+      "hpMultiplier": 1.25,
+      "damageMultiplier": 1.25
+    },
+    "nodes": {
+      "s": [
+        0,
+        3
+      ],
+      "a": [
+        7,
+        3
+      ],
+      "p": [
+        14,
+        3
+      ],
+      "q": [
+        7,
+        9
+      ],
+      "m": [
+        14,
+        9
+      ],
+      "n": [
+        14,
+        15
+      ],
+      "r": [
+        20,
+        15
+      ],
+      "r2": [
+        20,
+        21
+      ],
+      "t": [
+        14,
+        21
+      ],
+      "x": [
+        26,
+        21
+      ],
+      "e": [
+        26,
+        28
+      ]
+    },
+    "edges": [
+      [
+        "s",
+        "a"
+      ],
+      [
+        "a",
+        "p"
+      ],
+      [
+        "p",
+        "m"
+      ],
+      [
+        "a",
+        "q"
+      ],
+      [
+        "q",
+        "m"
+      ],
+      [
+        "m",
+        "n"
+      ],
+      [
+        "n",
+        "r"
+      ],
+      [
+        "r",
+        "r2"
+      ],
+      [
+        "r2",
+        "x"
+      ],
+      [
+        "n",
+        "t"
+      ],
+      [
+        "t",
+        "x"
+      ],
+      [
+        "x",
+        "e"
+      ]
+    ],
+    "start": "s",
+    "exit": "e",
+    "defenders": [
+      {
+        "type": "barra",
+        "col": 3,
+        "row": 1,
+        "variant": 0
+      },
+      {
+        "type": "barra",
+        "col": 5,
+        "row": 5,
+        "variant": 1
+      },
+      {
+        "type": "sindicalista",
+        "col": 10,
+        "row": 1,
+        "variant": 2
+      },
+      {
+        "type": "barra",
+        "col": 12,
+        "row": 5,
+        "variant": 0
+      },
+      {
+        "type": "musicalizador",
+        "col": 16,
+        "row": 5,
+        "variant": 1
+      },
+      {
+        "type": "barra",
+        "col": 16,
+        "row": 8,
+        "variant": 2
+      },
+      {
+        "type": "lider",
+        "col": 5,
+        "row": 7,
+        "variant": 0
+      },
+      {
+        "type": "barra",
+        "col": 10,
+        "row": 11,
+        "variant": 1
+      },
+      {
+        "type": "lider",
+        "col": 12,
+        "row": 11,
+        "variant": 2
+      },
+      {
+        "type": "musicalizador",
+        "col": 16,
+        "row": 12,
+        "variant": 0
+      },
+      {
+        "type": "barra",
+        "col": 12,
+        "row": 13,
+        "variant": 1
+      },
+      {
+        "type": "sindicalista",
+        "col": 18,
+        "row": 13,
+        "variant": 2
+      },
+      {
+        "type": "barra",
+        "col": 22,
+        "row": 17,
+        "variant": 0
+      },
+      {
+        "type": "lider",
+        "col": 18,
+        "row": 19,
+        "variant": 1
+      },
+      {
+        "type": "barra",
+        "col": 22,
+        "row": 23,
+        "variant": 2
+      },
+      {
+        "type": "barra",
+        "col": 12,
+        "row": 18,
+        "variant": 0
+      },
+      {
+        "type": "barra",
+        "col": 12,
+        "row": 23,
+        "variant": 1
+      },
+      {
+        "type": "musicalizador",
+        "col": 16,
+        "row": 19,
+        "variant": 2
+      },
+      {
+        "type": "lider",
+        "col": 17,
+        "row": 23,
+        "variant": 0
+      },
+      {
+        "type": "lider",
+        "col": 24,
+        "row": 25,
+        "variant": 1
+      },
+      {
+        "type": "barra",
+        "col": 28,
+        "row": 24,
+        "variant": 2
+      },
+      {
+        "type": "sindicalista",
+        "col": 28,
+        "row": 27,
+        "variant": 0
+      },
+      {
+        "type": "barra",
+        "col": 0,
+        "row": 4,
+        "variant": 1
+      },
+      {
+        "type": "barra",
+        "col": 9,
+        "row": 4,
+        "variant": 2
+      },
+      {
+        "type": "lider",
+        "col": 13,
+        "row": 7,
+        "variant": 0
+      },
+      {
+        "type": "barra",
+        "col": 6,
+        "row": 9,
+        "variant": 1
+      },
+      {
+        "type": "sindicalista",
+        "col": 7,
+        "row": 10,
+        "variant": 2
+      },
+      {
+        "type": "barra",
+        "col": 13,
+        "row": 15,
+        "variant": 0
+      },
+      {
+        "type": "musicalizador",
+        "col": 16,
+        "row": 16,
+        "variant": 1
+      },
+      {
+        "type": "barra",
+        "col": 19,
+        "row": 17,
+        "variant": 2
+      },
+      {
+        "type": "barra",
+        "col": 20,
+        "row": 22,
+        "variant": 0
+      },
+      {
+        "type": "lider",
+        "col": 13,
+        "row": 17,
+        "variant": 1
+      },
+      {
+        "type": "barra",
+        "col": 14,
+        "row": 22,
+        "variant": 2
+      },
+      {
+        "type": "sindicalista",
+        "col": 25,
+        "row": 23,
+        "variant": 0
+      },
+      {
+        "type": "barra",
+        "col": 2,
+        "row": 4,
+        "variant": 1
+      },
+      {
+        "type": "musicalizador",
+        "col": 11,
+        "row": 4,
+        "variant": 2
+      },
+      {
+        "type": "barra",
+        "col": 15,
+        "row": 3,
+        "variant": 0
+      },
+      {
+        "type": "barra",
+        "col": 8,
+        "row": 5,
+        "variant": 1
+      },
+      {
+        "type": "lider",
+        "col": 9,
+        "row": 10,
+        "variant": 2
+      },
+      {
+        "type": "barra",
+        "col": 15,
+        "row": 9,
+        "variant": 0
+      },
+      {
+        "type": "sindicalista",
+        "col": 18,
+        "row": 16,
+        "variant": 1
+      },
+      {
+        "type": "barra",
+        "col": 21,
+        "row": 15,
+        "variant": 2
+      },
+      {
+        "type": "musicalizador",
+        "col": 24,
+        "row": 22,
+        "variant": 0
+      },
+      {
+        "type": "barra",
+        "col": 13,
+        "row": 19,
+        "variant": 1
+      },
+      {
+        "type": "barra",
+        "col": 16,
+        "row": 22,
+        "variant": 2
+      },
+      {
+        "type": "lider",
+        "col": 25,
+        "row": 27,
+        "variant": 0
+      },
+      {
+        "type": "barra",
+        "col": 4,
+        "row": 4,
+        "variant": 1
+      },
+      {
+        "type": "sindicalista",
+        "col": 13,
+        "row": 4,
+        "variant": 2
+      },
+      {
+        "type": "barra",
+        "col": 15,
+        "row": 7,
+        "variant": 0
+      },
+      {
+        "type": "musicalizador",
+        "col": 8,
+        "row": 7,
+        "variant": 1
+      },
+      {
+        "type": "barra",
+        "col": 11,
+        "row": 10,
+        "variant": 2
+      },
+      {
+        "type": "barra",
+        "col": 15,
+        "row": 11,
+        "variant": 0
+      },
+      {
+        "type": "lider",
+        "col": 16,
+        "row": 14,
+        "variant": 1
+      },
+      {
+        "type": "barra",
+        "col": 21,
+        "row": 19,
+        "variant": 2
+      },
+      {
+        "type": "sindicalista",
+        "col": 22,
+        "row": 20,
+        "variant": 0
+      },
+      {
+        "type": "barra",
+        "col": 13,
+        "row": 21,
+        "variant": 1
+      },
+      {
+        "type": "musicalizador",
+        "col": 18,
+        "row": 22,
+        "variant": 2
+      },
+      {
+        "type": "barra",
+        "col": 27,
+        "row": 21,
+        "variant": 0
+      },
+      {
+        "type": "barra",
+        "col": 6,
+        "row": 4,
+        "variant": 1
+      },
+      {
+        "type": "lider",
+        "col": 7,
+        "row": 2,
+        "variant": 2
+      },
+      {
+        "type": "barra",
+        "col": 12,
+        "row": 8,
+        "variant": 0
+      },
+      {
+        "type": "sindicalista",
+        "col": 6,
+        "row": 6,
+        "variant": 1
+      },
+      {
+        "type": "barra",
+        "col": 13,
+        "row": 10,
+        "variant": 2
+      },
+      {
+        "type": "musicalizador",
+        "col": 15,
+        "row": 13,
+        "variant": 0
+      },
+      {
+        "type": "barra",
+        "col": 20,
+        "row": 14,
+        "variant": 1
+      },
+      {
+        "type": "barra",
+        "col": 19,
+        "row": 20,
+        "variant": 2
+      },
+      {
+        "type": "lider",
+        "col": 24,
+        "row": 20,
+        "variant": 0
+      },
+      {
+        "type": "barra",
+        "col": 15,
+        "row": 17,
+        "variant": 1
+      },
+      {
+        "type": "sindicalista",
+        "col": 26,
+        "row": 20,
+        "variant": 2
+      },
+      {
+        "type": "barra",
+        "col": 27,
+        "row": 23,
+        "variant": 0
+      },
+      {
+        "type": "musicalizador",
+        "col": 0,
+        "row": 2,
+        "variant": 1
+      },
+      {
+        "type": "barra",
+        "col": 9,
+        "row": 2,
+        "variant": 2
+      }
+    ],
+    "map": {
+      "x": 688,
+      "y": 376
+    }
   },
-  "edges": [
-   [
-    "s",
-    "a"
-   ],
-   [
-    "a",
-    "b1"
-   ],
-   [
-    "b1",
-    "c1"
-   ],
-   [
-    "c1",
-    "j"
-   ],
-   [
-    "a",
-    "b2"
-   ],
-   [
-    "b2",
-    "c2"
-   ],
-   [
-    "c2",
-    "j"
-   ],
-   [
-    "j",
-    "e"
-   ]
-  ],
-  "start": "s",
-  "exit": "e",
-  "defenders": [
-   {
-    "type": "barra",
-    "col": 3,
-    "row": 8
-   },
-   {
-    "type": "barra",
-    "col": 6,
-    "row": 12
-   },
-   {
-    "type": "barra",
-    "col": 10,
-    "row": 3
-   },
-   {
-    "type": "barra",
-    "col": 13,
-    "row": 3
-   },
-   {
-    "type": "barra",
-    "col": 10,
-    "row": 7
-   },
-   {
-    "type": "barra",
-    "col": 18,
-    "row": 7
-   },
-   {
-    "type": "lider",
-    "col": 10,
-    "row": 17
-   },
-   {
-    "type": "lider",
-    "col": 14,
-    "row": 13
-   },
-   {
-    "type": "barra",
-    "col": 19,
-    "row": 8
-   },
-   {
-    "type": "lider",
-    "col": 22,
-    "row": 12
-   },
-   {
-    "type": "barra",
-    "col": 24,
-    "row": 8
-   }
-  ],
-  "map": {
-   "x": 324,
-   "y": 282
+  {
+    "id": "bombonera",
+    "name": "Nivel 3 · La Bombonera",
+    "description": "Los balcones se llenan de balconeros. Tres bifurcaciones.",
+    "cols": 34,
+    "rows": 34,
+    "difficulty": {
+      "hpMultiplier": 1.25,
+      "damageMultiplier": 1.2
+    },
+    "nodes": {
+      "s": [
+        0,
+        6
+      ],
+      "a": [
+        6,
+        6
+      ],
+      "u": [
+        6,
+        2
+      ],
+      "v": [
+        14,
+        2
+      ],
+      "m": [
+        14,
+        6
+      ],
+      "w": [
+        6,
+        10
+      ],
+      "y": [
+        14,
+        10
+      ],
+      "n": [
+        14,
+        14
+      ],
+      "c1": [
+        22,
+        14
+      ],
+      "o": [
+        22,
+        20
+      ],
+      "c2": [
+        14,
+        20
+      ],
+      "k": [
+        22,
+        24
+      ],
+      "d1": [
+        28,
+        24
+      ],
+      "x": [
+        28,
+        30
+      ],
+      "d2": [
+        22,
+        30
+      ],
+      "e": [
+        33,
+        30
+      ]
+    },
+    "edges": [
+      [
+        "s",
+        "a"
+      ],
+      [
+        "a",
+        "u"
+      ],
+      [
+        "u",
+        "v"
+      ],
+      [
+        "v",
+        "m"
+      ],
+      [
+        "a",
+        "m"
+      ],
+      [
+        "a",
+        "w"
+      ],
+      [
+        "w",
+        "y"
+      ],
+      [
+        "y",
+        "m"
+      ],
+      [
+        "m",
+        "n"
+      ],
+      [
+        "n",
+        "c1"
+      ],
+      [
+        "c1",
+        "o"
+      ],
+      [
+        "n",
+        "c2"
+      ],
+      [
+        "c2",
+        "o"
+      ],
+      [
+        "o",
+        "k"
+      ],
+      [
+        "k",
+        "d1"
+      ],
+      [
+        "d1",
+        "x"
+      ],
+      [
+        "k",
+        "d2"
+      ],
+      [
+        "d2",
+        "x"
+      ],
+      [
+        "x",
+        "e"
+      ]
+    ],
+    "start": "s",
+    "exit": "e",
+    "defenders": [
+      {
+        "type": "barra",
+        "col": 2,
+        "row": 4,
+        "variant": 0
+      },
+      {
+        "type": "barra",
+        "col": 4,
+        "row": 8,
+        "variant": 1
+      },
+      {
+        "type": "balconero",
+        "col": 3,
+        "row": 3,
+        "variant": 2
+      },
+      {
+        "type": "barra",
+        "col": 4,
+        "row": 3,
+        "variant": 0
+      },
+      {
+        "type": "barra",
+        "col": 8,
+        "row": 0,
+        "variant": 1
+      },
+      {
+        "type": "barra",
+        "col": 11,
+        "row": 4,
+        "variant": 2
+      },
+      {
+        "type": "musicalizador",
+        "col": 12,
+        "row": 0,
+        "variant": 0
+      },
+      {
+        "type": "lider",
+        "col": 9,
+        "row": 8,
+        "variant": 1
+      },
+      {
+        "type": "lider",
+        "col": 12,
+        "row": 4,
+        "variant": 2
+      },
+      {
+        "type": "sindicalista",
+        "col": 11,
+        "row": 7,
+        "variant": 0
+      },
+      {
+        "type": "barra",
+        "col": 4,
+        "row": 11,
+        "variant": 1
+      },
+      {
+        "type": "balconero",
+        "col": 9,
+        "row": 12,
+        "variant": 2
+      },
+      {
+        "type": "barra",
+        "col": 12,
+        "row": 12,
+        "variant": 0
+      },
+      {
+        "type": "musicalizador",
+        "col": 16,
+        "row": 8,
+        "variant": 1
+      },
+      {
+        "type": "barra",
+        "col": 16,
+        "row": 12,
+        "variant": 2
+      },
+      {
+        "type": "sindicalista",
+        "col": 18,
+        "row": 12,
+        "variant": 0
+      },
+      {
+        "type": "balconero",
+        "col": 24,
+        "row": 16,
+        "variant": 1
+      },
+      {
+        "type": "lider",
+        "col": 20,
+        "row": 18,
+        "variant": 2
+      },
+      {
+        "type": "barra",
+        "col": 12,
+        "row": 17,
+        "variant": 0
+      },
+      {
+        "type": "musicalizador",
+        "col": 16,
+        "row": 17,
+        "variant": 1
+      },
+      {
+        "type": "lider",
+        "col": 18,
+        "row": 22,
+        "variant": 2
+      },
+      {
+        "type": "barra",
+        "col": 24,
+        "row": 22,
+        "variant": 0
+      },
+      {
+        "type": "balconero",
+        "col": 26,
+        "row": 22,
+        "variant": 1
+      },
+      {
+        "type": "lider",
+        "col": 30,
+        "row": 27,
+        "variant": 2
+      },
+      {
+        "type": "musicalizador",
+        "col": 26,
+        "row": 27,
+        "variant": 0
+      },
+      {
+        "type": "barra",
+        "col": 20,
+        "row": 26,
+        "variant": 1
+      },
+      {
+        "type": "sindicalista",
+        "col": 20,
+        "row": 29,
+        "variant": 2
+      },
+      {
+        "type": "barra",
+        "col": 25,
+        "row": 32,
+        "variant": 0
+      },
+      {
+        "type": "balconero",
+        "col": 24,
+        "row": 28,
+        "variant": 1
+      },
+      {
+        "type": "lider",
+        "col": 31,
+        "row": 28,
+        "variant": 2
+      },
+      {
+        "type": "barra",
+        "col": 32,
+        "row": 32,
+        "variant": 0
+      },
+      {
+        "type": "barra",
+        "col": 0,
+        "row": 7,
+        "variant": 1
+      },
+      {
+        "type": "lider",
+        "col": 7,
+        "row": 4,
+        "variant": 2
+      },
+      {
+        "type": "barra",
+        "col": 8,
+        "row": 3,
+        "variant": 0
+      },
+      {
+        "type": "balconero",
+        "col": 15,
+        "row": 2,
+        "variant": 1
+      },
+      {
+        "type": "barra",
+        "col": 8,
+        "row": 7,
+        "variant": 2
+      },
+      {
+        "type": "musicalizador",
+        "col": 5,
+        "row": 10,
+        "variant": 0
+      },
+      {
+        "type": "barra",
+        "col": 6,
+        "row": 11,
+        "variant": 1
+      },
+      {
+        "type": "sindicalista",
+        "col": 15,
+        "row": 10,
+        "variant": 2
+      },
+      {
+        "type": "barra",
+        "col": 13,
+        "row": 8,
+        "variant": 0
+      },
+      {
+        "type": "lider",
+        "col": 16,
+        "row": 15,
+        "variant": 1
+      },
+      {
+        "type": "barra",
+        "col": 21,
+        "row": 16,
+        "variant": 2
+      },
+      {
+        "type": "balconero",
+        "col": 13,
+        "row": 14,
+        "variant": 0
+      },
+      {
+        "type": "barra",
+        "col": 14,
+        "row": 21,
+        "variant": 1
+      },
+      {
+        "type": "musicalizador",
+        "col": 21,
+        "row": 22,
+        "variant": 2
+      },
+      {
+        "type": "barra",
+        "col": 24,
+        "row": 25,
+        "variant": 0
+      },
+      {
+        "type": "sindicalista",
+        "col": 27,
+        "row": 26,
+        "variant": 1
+      },
+      {
+        "type": "barra",
+        "col": 21,
+        "row": 24,
+        "variant": 2
+      },
+      {
+        "type": "lider",
+        "col": 22,
+        "row": 31,
+        "variant": 0
+      },
+      {
+        "type": "barra",
+        "col": 28,
+        "row": 31,
+        "variant": 1
+      },
+      {
+        "type": "balconero",
+        "col": 2,
+        "row": 7,
+        "variant": 2
+      },
+      {
+        "type": "barra",
+        "col": 5,
+        "row": 4,
+        "variant": 0
+      },
+      {
+        "type": "musicalizador",
+        "col": 10,
+        "row": 3,
+        "variant": 1
+      },
+      {
+        "type": "barra",
+        "col": 15,
+        "row": 4,
+        "variant": 2
+      },
+      {
+        "type": "sindicalista",
+        "col": 8,
+        "row": 5,
+        "variant": 0
+      },
+      {
+        "type": "barra",
+        "col": 7,
+        "row": 8,
+        "variant": 1
+      },
+      {
+        "type": "lider",
+        "col": 8,
+        "row": 11,
+        "variant": 2
+      },
+      {
+        "type": "barra",
+        "col": 15,
+        "row": 6,
+        "variant": 0
+      },
+      {
+        "type": "balconero",
+        "col": 13,
+        "row": 11,
+        "variant": 1
+      },
+      {
+        "type": "barra",
+        "col": 18,
+        "row": 15,
+        "variant": 2
+      },
+      {
+        "type": "musicalizador",
+        "col": 23,
+        "row": 14,
+        "variant": 0
+      },
+      {
+        "type": "barra",
+        "col": 13,
+        "row": 16,
+        "variant": 1
+      },
+      {
+        "type": "sindicalista",
+        "col": 16,
+        "row": 21,
+        "variant": 2
+      },
+      {
+        "type": "barra",
+        "col": 23,
+        "row": 20,
+        "variant": 0
+      },
+      {
+        "type": "lider",
+        "col": 26,
+        "row": 25,
+        "variant": 1
+      },
+      {
+        "type": "barra",
+        "col": 27,
+        "row": 28,
+        "variant": 2
+      },
+      {
+        "type": "balconero",
+        "col": 21,
+        "row": 28,
+        "variant": 0
+      },
+      {
+        "type": "barra",
+        "col": 24,
+        "row": 31,
+        "variant": 1
+      },
+      {
+        "type": "musicalizador",
+        "col": 30,
+        "row": 31,
+        "variant": 2
+      },
+      {
+        "type": "barra",
+        "col": 0,
+        "row": 5,
+        "variant": 0
+      },
+      {
+        "type": "sindicalista",
+        "col": 5,
+        "row": 2,
+        "variant": 1
+      },
+      {
+        "type": "barra",
+        "col": 6,
+        "row": 1,
+        "variant": 2
+      },
+      {
+        "type": "lider",
+        "col": 13,
+        "row": 3,
+        "variant": 0
+      },
+      {
+        "type": "barra",
+        "col": 10,
+        "row": 5,
+        "variant": 1
+      },
+      {
+        "type": "balconero",
+        "col": 5,
+        "row": 7,
+        "variant": 2
+      },
+      {
+        "type": "barra",
+        "col": 10,
+        "row": 11,
+        "variant": 0
+      },
+      {
+        "type": "musicalizador",
+        "col": 12,
+        "row": 9,
+        "variant": 1
+      },
+      {
+        "type": "barra",
+        "col": 15,
+        "row": 13,
+        "variant": 2
+      },
+      {
+        "type": "sindicalista",
+        "col": 20,
+        "row": 15,
+        "variant": 0
+      },
+      {
+        "type": "barra",
+        "col": 23,
+        "row": 18,
+        "variant": 1
+      },
+      {
+        "type": "lider",
+        "col": 13,
+        "row": 18,
+        "variant": 2
+      },
+      {
+        "type": "barra",
+        "col": 20,
+        "row": 21,
+        "variant": 0
+      },
+      {
+        "type": "balconero",
+        "col": 23,
+        "row": 23,
+        "variant": 1
+      },
+      {
+        "type": "barra",
+        "col": 28,
+        "row": 23,
+        "variant": 2
+      },
+      {
+        "type": "musicalizador",
+        "col": 29,
+        "row": 24,
+        "variant": 0
+      },
+      {
+        "type": "barra",
+        "col": 21,
+        "row": 30,
+        "variant": 1
+      },
+      {
+        "type": "sindicalista",
+        "col": 26,
+        "row": 31,
+        "variant": 2
+      },
+      {
+        "type": "barra",
+        "col": 30,
+        "row": 29,
+        "variant": 0
+      },
+      {
+        "type": "lider",
+        "col": 4,
+        "row": 5,
+        "variant": 1
+      },
+      {
+        "type": "barra",
+        "col": 10,
+        "row": 1,
+        "variant": 2
+      },
+      {
+        "type": "balconero",
+        "col": 13,
+        "row": 5,
+        "variant": 0
+      },
+      {
+        "type": "barra",
+        "col": 9,
+        "row": 4,
+        "variant": 1
+      },
+      {
+        "type": "musicalizador",
+        "col": 8,
+        "row": 9,
+        "variant": 2
+      },
+      {
+        "type": "barra",
+        "col": 10,
+        "row": 9,
+        "variant": 0
+      },
+      {
+        "type": "sindicalista",
+        "col": 20,
+        "row": 13,
+        "variant": 1
+      },
+      {
+        "type": "barra",
+        "col": 21,
+        "row": 19,
+        "variant": 2
+      },
+      {
+        "type": "lider",
+        "col": 13,
+        "row": 20,
+        "variant": 0
+      },
+      {
+        "type": "barra",
+        "col": 16,
+        "row": 19,
+        "variant": 1
+      },
+      {
+        "type": "balconero",
+        "col": 20,
+        "row": 23,
+        "variant": 2
+      },
+      {
+        "type": "barra",
+        "col": 25,
+        "row": 23,
+        "variant": 0
+      },
+      {
+        "type": "musicalizador",
+        "col": 29,
+        "row": 26,
+        "variant": 1
+      },
+      {
+        "type": "barra",
+        "col": 23,
+        "row": 26,
+        "variant": 2
+      },
+      {
+        "type": "sindicalista",
+        "col": 26,
+        "row": 29,
+        "variant": 0
+      },
+      {
+        "type": "barra",
+        "col": 32,
+        "row": 29,
+        "variant": 1
+      },
+      {
+        "type": "lider",
+        "col": 1,
+        "row": 8,
+        "variant": 2
+      },
+      {
+        "type": "barra",
+        "col": 14,
+        "row": 1,
+        "variant": 0
+      },
+      {
+        "type": "balconero",
+        "col": 16,
+        "row": 3,
+        "variant": 1
+      },
+      {
+        "type": "barra",
+        "col": 7,
+        "row": 12,
+        "variant": 2
+      }
+    ],
+    "map": {
+      "x": 925,
+      "y": 280
+    }
+  },
+  {
+    "id": "gorilon",
+    "mode": "boss",
+    "name": "Nivel 4 · El Gorilón",
+    "description": "Rodeá la Bombonera y derrotá al Gorilón. ¡Podés avanzar y retroceder!",
+    "cols": 24,
+    "rows": 24,
+    "difficulty": {
+      "hpMultiplier": 1,
+      "damageMultiplier": 1
+    },
+    "nodes": {},
+    "edges": [],
+    "start": "",
+    "exit": "",
+    "defenders": [],
+    "map": {
+      "x": 1090,
+      "y": 245
+    }
   }
- },
- {
-  "id": "iberlucea",
-  "name": "Nivel 2 · Del Valle Iberlucea",
-  "description": "Aparecen el sindicalista y el bombo. Dos bifurcaciones.",
-  "cols": 30,
-  "rows": 30,
-  "difficulty": {
-   "hpMultiplier": 1.25,
-   "damageMultiplier": 1.25
-  },
-  "nodes": {
-   "s": [
-    0,
-    3
-   ],
-   "a": [
-    7,
-    3
-   ],
-   "p": [
-    14,
-    3
-   ],
-   "q": [
-    7,
-    9
-   ],
-   "m": [
-    14,
-    9
-   ],
-   "n": [
-    14,
-    15
-   ],
-   "r": [
-    20,
-    15
-   ],
-   "r2": [
-    20,
-    21
-   ],
-   "t": [
-    14,
-    21
-   ],
-   "x": [
-    26,
-    21
-   ],
-   "e": [
-    26,
-    28
-   ]
-  },
-  "edges": [
-   [
-    "s",
-    "a"
-   ],
-   [
-    "a",
-    "p"
-   ],
-   [
-    "p",
-    "m"
-   ],
-   [
-    "a",
-    "q"
-   ],
-   [
-    "q",
-    "m"
-   ],
-   [
-    "m",
-    "n"
-   ],
-   [
-    "n",
-    "r"
-   ],
-   [
-    "r",
-    "r2"
-   ],
-   [
-    "r2",
-    "x"
-   ],
-   [
-    "n",
-    "t"
-   ],
-   [
-    "t",
-    "x"
-   ],
-   [
-    "x",
-    "e"
-   ]
-  ],
-  "start": "s",
-  "exit": "e",
-  "defenders": [
-   {
-    "type": "barra",
-    "col": 3,
-    "row": 1
-   },
-   {
-    "type": "barra",
-    "col": 5,
-    "row": 5
-   },
-   {
-    "type": "sindicalista",
-    "col": 10,
-    "row": 1
-   },
-   {
-    "type": "barra",
-    "col": 12,
-    "row": 5
-   },
-   {
-    "type": "musicalizador",
-    "col": 16,
-    "row": 5
-   },
-   {
-    "type": "barra",
-    "col": 16,
-    "row": 8
-   },
-   {
-    "type": "lider",
-    "col": 5,
-    "row": 7
-   },
-   {
-    "type": "barra",
-    "col": 10,
-    "row": 11
-   },
-   {
-    "type": "lider",
-    "col": 12,
-    "row": 11
-   },
-   {
-    "type": "musicalizador",
-    "col": 16,
-    "row": 12
-   },
-   {
-    "type": "barra",
-    "col": 12,
-    "row": 13
-   },
-   {
-    "type": "sindicalista",
-    "col": 18,
-    "row": 13
-   },
-   {
-    "type": "barra",
-    "col": 22,
-    "row": 17
-   },
-   {
-    "type": "lider",
-    "col": 18,
-    "row": 19
-   },
-   {
-    "type": "barra",
-    "col": 22,
-    "row": 23
-   },
-   {
-    "type": "barra",
-    "col": 12,
-    "row": 18
-   },
-   {
-    "type": "barra",
-    "col": 12,
-    "row": 23
-   },
-   {
-    "type": "musicalizador",
-    "col": 16,
-    "row": 19
-   },
-   {
-    "type": "lider",
-    "col": 17,
-    "row": 23
-   },
-   {
-    "type": "lider",
-    "col": 24,
-    "row": 25
-   },
-   {
-    "type": "barra",
-    "col": 28,
-    "row": 24
-   },
-   {
-    "type": "sindicalista",
-    "col": 28,
-    "row": 27
-   }
-  ],
-  "map": {
-   "x": 688,
-   "y": 376
-  }
- },
- {
-  "id": "bombonera",
-  "name": "Nivel 3 · La Bombonera",
-  "description": "Los balcones se llenan de balconeros. Tres bifurcaciones.",
-  "cols": 34,
-  "rows": 34,
-  "difficulty": {
-   "hpMultiplier": 1.25,
-   "damageMultiplier": 1.2
-  },
-  "nodes": {
-   "s": [
-    0,
-    6
-   ],
-   "a": [
-    6,
-    6
-   ],
-   "u": [
-    6,
-    2
-   ],
-   "v": [
-    14,
-    2
-   ],
-   "m": [
-    14,
-    6
-   ],
-   "w": [
-    6,
-    10
-   ],
-   "y": [
-    14,
-    10
-   ],
-   "n": [
-    14,
-    14
-   ],
-   "c1": [
-    22,
-    14
-   ],
-   "o": [
-    22,
-    20
-   ],
-   "c2": [
-    14,
-    20
-   ],
-   "k": [
-    22,
-    24
-   ],
-   "d1": [
-    28,
-    24
-   ],
-   "x": [
-    28,
-    30
-   ],
-   "d2": [
-    22,
-    30
-   ],
-   "e": [
-    33,
-    30
-   ]
-  },
-  "edges": [
-   [
-    "s",
-    "a"
-   ],
-   [
-    "a",
-    "u"
-   ],
-   [
-    "u",
-    "v"
-   ],
-   [
-    "v",
-    "m"
-   ],
-   [
-    "a",
-    "m"
-   ],
-   [
-    "a",
-    "w"
-   ],
-   [
-    "w",
-    "y"
-   ],
-   [
-    "y",
-    "m"
-   ],
-   [
-    "m",
-    "n"
-   ],
-   [
-    "n",
-    "c1"
-   ],
-   [
-    "c1",
-    "o"
-   ],
-   [
-    "n",
-    "c2"
-   ],
-   [
-    "c2",
-    "o"
-   ],
-   [
-    "o",
-    "k"
-   ],
-   [
-    "k",
-    "d1"
-   ],
-   [
-    "d1",
-    "x"
-   ],
-   [
-    "k",
-    "d2"
-   ],
-   [
-    "d2",
-    "x"
-   ],
-   [
-    "x",
-    "e"
-   ]
-  ],
-  "start": "s",
-  "exit": "e",
-  "defenders": [
-   {
-    "type": "barra",
-    "col": 2,
-    "row": 4
-   },
-   {
-    "type": "barra",
-    "col": 4,
-    "row": 8
-   },
-   {
-    "type": "balconero",
-    "col": 3,
-    "row": 3
-   },
-   {
-    "type": "barra",
-    "col": 4,
-    "row": 3
-   },
-   {
-    "type": "barra",
-    "col": 8,
-    "row": 0
-   },
-   {
-    "type": "barra",
-    "col": 11,
-    "row": 4
-   },
-   {
-    "type": "musicalizador",
-    "col": 12,
-    "row": 0
-   },
-   {
-    "type": "lider",
-    "col": 9,
-    "row": 8
-   },
-   {
-    "type": "lider",
-    "col": 12,
-    "row": 4
-   },
-   {
-    "type": "sindicalista",
-    "col": 11,
-    "row": 7
-   },
-   {
-    "type": "barra",
-    "col": 4,
-    "row": 11
-   },
-   {
-    "type": "balconero",
-    "col": 9,
-    "row": 12
-   },
-   {
-    "type": "barra",
-    "col": 12,
-    "row": 12
-   },
-   {
-    "type": "musicalizador",
-    "col": 16,
-    "row": 8
-   },
-   {
-    "type": "barra",
-    "col": 16,
-    "row": 12
-   },
-   {
-    "type": "sindicalista",
-    "col": 18,
-    "row": 12
-   },
-   {
-    "type": "balconero",
-    "col": 24,
-    "row": 16
-   },
-   {
-    "type": "lider",
-    "col": 20,
-    "row": 18
-   },
-   {
-    "type": "barra",
-    "col": 12,
-    "row": 17
-   },
-   {
-    "type": "musicalizador",
-    "col": 16,
-    "row": 17
-   },
-   {
-    "type": "lider",
-    "col": 18,
-    "row": 22
-   },
-   {
-    "type": "barra",
-    "col": 24,
-    "row": 22
-   },
-   {
-    "type": "balconero",
-    "col": 26,
-    "row": 22
-   },
-   {
-    "type": "lider",
-    "col": 30,
-    "row": 27
-   },
-   {
-    "type": "musicalizador",
-    "col": 26,
-    "row": 27
-   },
-   {
-    "type": "barra",
-    "col": 20,
-    "row": 26
-   },
-   {
-    "type": "sindicalista",
-    "col": 20,
-    "row": 29
-   },
-   {
-    "type": "barra",
-    "col": 25,
-    "row": 32
-   },
-   {
-    "type": "balconero",
-    "col": 24,
-    "row": 28
-   },
-   {
-    "type": "lider",
-    "col": 31,
-    "row": 28
-   },
-   {
-    "type": "barra",
-    "col": 32,
-    "row": 32
-   }
-  ],
-  "map": {
-   "x": 925,
-   "y": 280
-  }
- }
 ]

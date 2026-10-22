@@ -19,7 +19,10 @@ export class PreloadScene extends Phaser.Scene {
   preload() {
     const text = this.add.text(this.scale.width / 2, this.scale.height / 2, 'Cargando el bondi…', { fontFamily: FONT, fontSize: '22px', color: COLORS.text }).setOrigin(0.5);
     this.load.on('progress', (v: number) => text.setText(`Cargando el bondi… ${Math.round(v * 100)} %`));
-    for (const a of presentAssets()) this.load.image(a.key, assetUrl(a.key)!);
+    for (const a of presentAssets()) {
+      if (a.frames) this.load.spritesheet(a.key, assetUrl(a.key)!, { frameWidth: a.frames.width, frameHeight: a.frames.height, endFrame: a.frames.count - 1 });
+      else this.load.image(a.key, assetUrl(a.key)!);
+    }
   }
 
   create() {
@@ -41,7 +44,7 @@ export class PreloadScene extends Phaser.Scene {
 
     const nivel = Number(params.get('nivel'));
     const escena = params.get('escena');
-    if (nivel >= 1 && nivel <= levels.length) this.scene.start('game', { levelIndex: nivel - 1, deck: getProgress(this).deck });
+    if (nivel >= 1 && nivel <= levels.length) this.scene.start(levels[nivel - 1].mode === 'boss' ? 'boss' : 'game', { levelIndex: nivel - 1, deck: getProgress(this).deck });
     else if (escena && this.scene.get(escena)) this.scene.start(escena);
     else this.scene.start('menu');
   }

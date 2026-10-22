@@ -1,0 +1,6 @@
+{
+  "passive": { "repairHpPerSecond": 18, "accelerateMultiplier": 1.5 },
+  "fan": { "durationMs": 11000, "hitsRequired": 8, "hitRadius": 88, "frameMs": 120, "orbitMs": 1200, "initialRadius": 165, "approachDistance": 105, "pushPerHit": 19 },
+  "mobile": { "durationMs": 7800 },
+  "qteSchedule": { "firstAtWindowMs": [8000, 24000], "gapWindowMs": [6000, 18000] }
+}

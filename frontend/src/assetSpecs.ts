@@ -1,3 +1,4 @@
+import { NEIGHBORHOOD_ASSETS, UNIT_ASSETS } from './newAssetSpecs';
 /*
  * Every image the game knows how to use. This list is the contract with the art pipeline:
  * docs/arte/PROMPTS_GPT.md is written from it and `npm run assets` checks files against it.
@@ -16,6 +17,8 @@ export interface AssetSpec {
   display?: number;
   /** Where the feet are, as a fraction of the PNG height. Default 1 (the bottom edge). */
   anchorY?: number;
+  /** Horizontal sprite strip, every cell has the same size and anchor. */
+  frames?: { width: number; height: number; count: number };
   description: string;
 }
 
@@ -30,9 +33,21 @@ const character = (key: string, description: string, display: number): AssetSpec
 });
 
 export const ASSET_SPECS: AssetSpec[] = [
+  { key: 'gordo_ventilador', file: 'fx/gordo_ventilador.png', width: 1024, height: 1024, transparent: true, display: 126, frames: { width: 512, height: 512, count: 4 }, description: 'Gordo Ventilador: 4 poses de vuelo con remera giratoria, grilla 2×2' },
+  { key: 'fx_crack_anim', file: 'fx/crack_anim.png', width: 1024, height: 1024, transparent: true, display: 90, frames: { width: 512, height: 512, count: 4 }, description: 'Famoso haciendo jueguitos: 4 poses de pies alternados, sin pelota, grilla 2×2' },
+  { key: 'gorilon_v2', file: 'boss/gorilon_v2.png', width: 1536, height: 1024, transparent: true, frames: { width: 512, height: 512, count: 6 }, description: 'Gorilón sin pared incrustada: reposo, piedrazo, cansancio, canto, bombo y Topo Gigio. Grilla 3×2, anclaje idéntico' },
+  { key: 'arena_bombonera', file: 'boss/arena.png', width: 1536, height: 1024, transparent: true, description: 'Bombonera vacía, calles y casas: arena del nivel 4' },
+  { key: 'gorilon_sequences', file: 'boss/sequences.png', width: 1536, height: 1024, transparent: true, description: '16 poses clave: risa/canto, bombo, escondite y Topo Gigio' },
+  { key: 'gorilon_combat', file: 'boss/combat.png', width: 2172, height: 724, transparent: true, description: 'Tres poses de combate: espera, piedrazo y vulnerable' },
+  { key: 'monitos', file: 'boss/monitos.png', width: 1536, height: 1024, transparent: true, description: 'Trepador, cascotero y abanderado, con poses de acción' },
+
+  ...NEIGHBORHOOD_ASSETS,
+  ...UNIT_ASSETS,
   { key: 'logo', file: 'ui/logo.png', width: 1200, height: 400, transparent: true, description: 'Logo "El Bondi" con el subtítulo "con vos a todas partes"' },
   { key: 'mapa_barrio', file: 'ui/mapa_barrio.png', width: 1280, height: 720, transparent: false, description: 'Mapa ilustrado de La Boca para elegir nivel' },
   { key: 'fondo_menu', file: 'ui/fondo_menu.png', width: 1280, height: 720, transparent: false, description: 'Fondo del menú principal' },
+  { key: 'fondo_mazo', file: 'ui/fondo_mazo.png', width: 1280, height: 720, transparent: false, description: 'Fondo de "Armá tu mazo": despacho del jefe de la federación de fútbol' },
+  { key: 'fondo_taller', file: 'ui/fondo_taller.png', width: 1280, height: 720, transparent: false, description: 'Fondo del Taller del bondi: galpón de reparación de colectivos' },
   { key: 'pesos', file: 'ui/pesos.png', width: 128, height: 128, transparent: true, display: 28, description: 'Ícono de la plata: billetes de pesos' },
 
   { key: 'bondi_se', file: 'bondi/bondi_se.png', width: 768, height: 576, transparent: true, display: 96, description: 'Ómnibus mirando abajo-derecha (sureste)' },

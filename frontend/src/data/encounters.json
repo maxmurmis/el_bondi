@@ -1,0 +1,16 @@
+{
+  "caminito": [
+    { "index": 8, "type": "trapito" },
+    { "index": 21, "type": "loco_palo" }
+  ],
+  "iberlucea": [
+    { "index": 18, "type": "trapito" },
+    { "index": 41, "type": "cordon" },
+    { "index": 59, "type": "loco_palo" }
+  ],
+  "bombonera": [
+    { "index": 26, "type": "trapito" },
+    { "index": 63, "type": "cordon" },
+    { "index": 91, "type": "loco_palo" }
+  ]
+}

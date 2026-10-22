@@ -19,6 +19,9 @@ export interface FxContext {
   /** Screen positions of the defenders the action will hit. Can be empty. */
   targets: Point[];
   delayMs: number;
+  effectMs?: number;
+  /** Real sprites of the affected units, used by jueguitos instead of generic stand-ins. */
+  targetArt?: Array<{ point: Point; key: string; frame?: number }>;
 }
 
 const D = DEPTH.floating - 10;
@@ -61,7 +64,19 @@ const FX: Record<string, (ctx: FxContext) => void> = {
     const cam = scene.cameras.main;
     const start = { x: cam.worldView.x - 80, y: bus.y + 70 };
     const stop = { x: bus.x - 70, y: bus.y + 50 };
-    const van = art(scene, 'fx_camioneta', start.x, start.y + 10, () => camioneta(scene, start.x, start.y));
+    const key = hasTexture(scene, 'bondi_se_anim') ? 'bondi_se_anim' : hasTexture(scene, 'bondi_se') ? 'bondi_se' : 'fx_camioneta';
+    const van = art(scene, key, start.x, start.y + 10, () => camioneta(scene, start.x, start.y));
+    if (van instanceof Phaser.GameObjects.Image) {
+      const painted = teamTexture(scene, key, getTeam(scene).colores, key.endsWith('_anim') ? 2 : 6);
+      if (painted) van.setTexture(painted, key.endsWith('_anim') ? 0 : undefined);
+      van.setDisplaySize(van.width * 110 / van.height, 110);
+      if (van.texture.frameTotal > 2) {
+        let frame = 0;
+        const wheels = scene.time.addEvent({ delay: 140, loop: true, callback: () => van.active && van.setFrame(frame++ % 3) });
+        van.once(Phaser.GameObjects.Events.DESTROY, () => wheels.remove());
+      }
+    }
+    van.setData('actionFx', 'micro_hinchada');
     const driveMs = delayMs * 0.55;
     scene.tweens.add({ targets: van, x: stop.x, y: stop.y, duration: driveMs, ease: 'Cubic.easeOut' });
     scene.time.delayedCall(driveMs, () => {
@@ -76,15 +91,22 @@ const FX: Record<string, (ctx: FxContext) => void> = {
 
   presidente_fifa: ({ scene, bus, targets, delayMs }) => {
     const to = targets[0] ?? { x: bus.x + 60, y: bus.y - 20 };
-    const gavel = art(scene, 'fx_martillo', to.x + 30, to.y - 260, () => martillo(scene, to.x + 30, to.y - 260));
-    gavel.setAngle(-40);
-    scene.tweens.add({ targets: gavel, y: to.y - 40, angle: 10, duration: delayMs, ease: 'Quad.easeIn' });
+    const call = scene.add.container(scene.scale.width - 160, -150).setScrollFactor(0).setDepth(DEPTH.hud + 30).setData('actionFx', 'afa_call');
+    const frame = scene.add.rectangle(0, 0, 286, 252, 0x17283a).setStrokeStyle(3, 0xe1bb62);
+    const header = scene.add.text(-128, -115, 'Presidente de la AFA', { fontSize: '16px', color: '#f3e6c4', fontStyle: 'bold' });
+    const status = scene.add.text(-128, 108, '● Llamando…', { fontSize: '13px', color: '#ffd56a' });
+    const portrait = hasTexture(scene, 'fx_afa_call')
+      ? scene.add.image(0, 5, 'fx_afa_call').setDisplaySize(256, 192)
+      : scene.add.image(0, 5, 'accion_presidente_fifa').setDisplaySize(160, 160);
+    call.add([frame, portrait, header, status]);
+    scene.tweens.add({ targets: call, y: 196, duration: Math.min(220, delayMs * 0.4), ease: 'Back.easeOut' });
     scene.time.delayedCall(delayMs, () => {
-      scene.cameras.main.shake(120, 0.006);
+      status.setText('● En línea').setColor('#94daaf');
+      frame.setStrokeStyle(3, 0x94daaf);
       ring(scene, to.x, to.y, 0xffd54f);
-      for (let i = 0; i < 8; i++) papel(scene, to.x, to.y - 20);
-      scene.tweens.add({ targets: gavel, alpha: 0, y: gavel.y - 30, delay: 300, duration: 400, onComplete: () => gavel.destroy() });
+      for (let i = 0; i < 4; i++) papel(scene, to.x, to.y - 20);
     });
+    scene.time.delayedCall(Math.max(2400, delayMs + 1000), () => scene.tweens.add({ targets: call, y: -150, alpha: 0, duration: 250, onComplete: () => call.destroy() }));
   },
 
   coimear_comisario: ({ scene, bus, targets, delayMs }) => {
@@ -108,7 +130,7 @@ const FX: Record<string, (ctx: FxContext) => void> = {
     });
   },
 
-  cortar_luz: ({ scene, bus, targets, delayMs }) => {
+  cortar_luz: ({ scene, bus, targets, delayMs, effectMs = 5000 }) => {
     rayo(scene, bus.x, bus.y - 80, bus.x + 10, bus.y - 20);
     scene.time.delayedCall(delayMs, () => {
       const { width, height } = scene.scale;
@@ -119,7 +141,7 @@ const FX: Record<string, (ctx: FxContext) => void> = {
           { fillAlpha: 0.65, duration: 80 },
           { fillAlpha: 0.2, duration: 70 },
           { fillAlpha: 0.7, duration: 90 },
-          { fillAlpha: 0.7, duration: 1800 },
+          { fillAlpha: 0.7, duration: Math.max(0, effectMs - 940) },
           { fillAlpha: 0, duration: 700, onComplete: () => dark.destroy() },
         ],
       });
@@ -127,18 +149,34 @@ const FX: Record<string, (ctx: FxContext) => void> = {
     });
   },
 
-  jueguitos: ({ scene, bus, targets, delayMs }) => {
+  jueguitos: ({ scene, bus, targets, targetArt = [], delayMs }) => {
     const x = bus.x + 50;
     const y = bus.y + 30;
-    const crack = art(scene, 'fx_crack', x, y, () => figura(scene, x, y, 0x74acdf, 0xffffff).setScale(1.2));
+    const crackKey = hasTexture(scene, 'fx_crack_anim') ? 'fx_crack_anim' : 'fx_crack';
+    const crack = art(scene, crackKey, x, y, () => figura(scene, x, y, 0xffffff, 0xe53935).setScale(1.8));
+    if (crack instanceof Phaser.GameObjects.Image && crackKey === 'fx_crack_anim') {
+      let frame = 0;
+      const poses = scene.time.addEvent({ delay: 180, loop: true, callback: () => { if (crack.active) crack.setFrame(frame++ % 4); } });
+      crack.once(Phaser.GameObjects.Events.DESTROY, () => poses.remove());
+    }
     const full = crack.scale;
     crack.setScale(0);
     scene.tweens.add({ targets: crack, scale: full, duration: delayMs, ease: 'Back.easeOut' });
-    const ballY = hasTexture(scene, 'fx_crack') ? y - 62 : y - 40;
+    const ballY = y - 19;
     const pelota = art(scene, 'fx_pelota', x + 10, ballY, () => scene.add.container(x + 10, ballY).setDepth(D + 1).add(scene.add.circle(0, 0, 6, 0xffffff).setStrokeStyle(2, 0x000000)), D + 1);
-    scene.tweens.add({ targets: pelota, y: ballY - 35, duration: 220, yoyo: true, repeat: 8, ease: 'Sine.easeOut' });
+    scene.tweens.add({ targets: pelota, y: ballY - 54, x: x + 26, angle: 360, duration: 180, yoyo: true, repeat: 10, ease: 'Quad.easeOut' });
     scene.time.delayedCall(delayMs, () => {
       for (const t of targets) estrellas(scene, t.x, t.y - 55);
+      // Each distracted defender is rendered with its own unit sprite (and fallback only when
+      // its art is absent), so the jueguitos effect reads as targeting actual units.
+      for (const target of targetArt) {
+        const ghost = hasTexture(scene, target.key)
+          ? sprite(scene, target.key, target.point.x, target.point.y).setDepth(D + 2).setAlpha(0.76).setTint(0xb8fff8)
+          : scene.add.circle(target.point.x, target.point.y - 28, 15, 0x9effd4, 0.8).setDepth(D + 2);
+        if (ghost instanceof Phaser.GameObjects.Image && target.frame !== undefined && ghost.texture.frameTotal > target.frame) ghost.setFrame(target.frame);
+        scene.tweens.add({ targets: ghost, angle: 7, x: ghost.x + 7, yoyo: true, repeat: 5, duration: 90 });
+        scene.tweens.add({ targets: ghost, alpha: 0, delay: 2900, duration: 400, onComplete: () => ghost.destroy() });
+      }
     });
     scene.time.delayedCall(4200, () => {
       scene.tweens.add({ targets: [crack, pelota], alpha: 0, duration: 400, onComplete: () => (crack.destroy(), pelota.destroy()) });
@@ -191,12 +229,6 @@ function camioneta(scene: Phaser.Scene, x: number, y: number) {
     scene.add.circle(20, 2, 7, 0x212121),
     ...[-22, -10, 2].map((dx) => scene.add.circle(dx, -26, 5, 0xf1c27d).setStrokeStyle(1, 0x000000)),
   ]);
-  return c;
-}
-
-function martillo(scene: Phaser.Scene, x: number, y: number) {
-  const c = scene.add.container(x, y).setDepth(D);
-  c.add([scene.add.rectangle(0, 20, 8, 46, 0x8d6e63).setStrokeStyle(2, 0x3e2723), scene.add.rectangle(0, -6, 40, 20, 0x6d4c41).setStrokeStyle(2, 0x3e2723)]);
   return c;
 }
 

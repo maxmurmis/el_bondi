@@ -1,41 +1,22 @@
+import { SONGS } from './songs';
+
 /*
  * Procedural cumbia with Web Audio: no audio files needed.
  *
- *   ~96 BPM, 16 steps per bar, 8-bar loop in A minor (Am · G · F · E7, twice, second time with melody variation)
+ *   The songs live in songs.ts: tempo, a 4-chord loop and an 8-bar melody each. One song loops
+ *   until next() moves to the following one.
  *   güira   ─ noise bursts on the "chi-chi-ki" pattern, accent on each beat
  *   bombo   ─ beats 1 and 3          tumba ─ beats 2 and 4 (conga-like pitch drop)
  *   bajo    ─ root on 1, fifth on the "and" of 2, root on 3, fifth on the "and" of 4
  *   teclado ─ offbeat chord stabs (the cumbia "chucu")
- *   acordeón─ lead melody, sawtooth with vibrato
+ *   lead    ─ acordeón (sawtooth with vibrato) or chip (plain square), per song
  *
  * A scheduler looks 120 ms ahead and queues notes on the AudioContext clock.
  */
 
-const BPM = 96;
-const STEP = 60 / BPM / 4;
 const LOOKAHEAD = 0.12;
 
 const midi = (n: number) => 440 * Math.pow(2, (n - 69) / 12);
-
-// Chord per bar as MIDI notes: root for the bass, three notes for the stabs.
-const BARS: Array<{ bass: number; fifth: number; chord: number[] }> = [
-  { bass: 45, fifth: 52, chord: [57, 60, 64] }, // Am
-  { bass: 43, fifth: 50, chord: [55, 59, 62] }, // G
-  { bass: 41, fifth: 48, chord: [53, 57, 60] }, // F
-  { bass: 40, fifth: 47, chord: [56, 59, 62] }, // E7 (G# B D)
-];
-
-// Melody: 8 bars × 16 steps, MIDI note or 0 for silence. Notes hold until the next one.
-const MELODY: number[][] = [
-  [76, 0, 0, 74, 72, 0, 74, 0, 76, 0, 0, 0, 72, 0, 69, 0],
-  [74, 0, 0, 72, 71, 0, 72, 0, 74, 0, 0, 0, 71, 0, 67, 0],
-  [72, 0, 0, 71, 69, 0, 71, 0, 72, 0, 74, 0, 76, 0, 77, 0],
-  [76, 0, 0, 0, 74, 0, 0, 0, 71, 0, 0, 0, 68, 0, 71, 0],
-  [76, 0, 77, 76, 74, 0, 72, 0, 74, 0, 76, 0, 72, 0, 69, 0],
-  [74, 0, 76, 74, 72, 0, 71, 0, 72, 0, 74, 0, 71, 0, 67, 0],
-  [72, 0, 74, 72, 71, 0, 69, 0, 71, 0, 72, 0, 74, 0, 76, 0],
-  [74, 0, 72, 0, 71, 0, 68, 0, 69, 0, 0, 0, 0, 0, 0, 0],
-];
 
 const GUIRA = [1, 0, 1, 1, 1, 0, 1, 1, 1, 0, 1, 1, 1, 0, 1, 1];
 
@@ -48,6 +29,7 @@ export class CumbiaPlayer {
   private step = 0;
   private volume = 0.7;
   private enabled = true;
+  private songIndex = 0;
 
   /** Create the audio context. Browsers only allow this after a user gesture. */
   unlock() {
@@ -78,6 +60,19 @@ export class CumbiaPlayer {
     if (!on) this.stop();
   }
 
+  /** Name of the song playing (or that will play when music is turned on). */
+  get songName() {
+    return SONGS[this.songIndex].name;
+  }
+
+  /** Jump to the next song in the playlist, from its first bar. */
+  next() {
+    this.songIndex = (this.songIndex + 1) % SONGS.length;
+    this.step = 0;
+    if (this.ctx && this.timer !== null) this.nextTime = this.ctx.currentTime + 0.05;
+    return this.songName;
+  }
+
   private applyGain() {
     if (this.master && this.ctx) this.master.gain.setTargetAtTime(this.volume * 0.5, this.ctx.currentTime, 0.05);
   }
@@ -97,28 +92,32 @@ export class CumbiaPlayer {
   private schedule() {
     const ctx = this.ctx;
     if (!ctx) return;
+    const song = SONGS[this.songIndex];
+    const step = 60 / song.bpm / 4;
     while (this.nextTime < ctx.currentTime + LOOKAHEAD) {
-      this.playStep(this.step, this.nextTime);
-      this.nextTime += STEP;
-      this.step = (this.step + 1) % (16 * MELODY.length);
+      this.playStep(this.step, this.nextTime, step);
+      this.nextTime += step;
+      this.step = (this.step + 1) % (16 * song.melody.length);
     }
   }
 
-  private playStep(step: number, t: number) {
+  private playStep(step: number, t: number, stepLen: number) {
+    const song = SONGS[this.songIndex];
     const s = step % 16;
     const bar = Math.floor(step / 16);
-    const harmony = BARS[bar % BARS.length];
+    const harmony = song.bars[bar % song.bars.length];
     if (GUIRA[s]) this.guira(t, s % 4 === 0 ? 0.35 : 0.18);
     if (s === 0 || s === 8) this.drum(t, 110, 45, 0.9, 0.25);
     if (s === 4 || s === 12) this.drum(t, 220, 160, 0.5, 0.15);
-    if (s === 0 || s === 8) this.tone(t, midi(harmony.bass), STEP * 3, 'triangle', 0.55);
-    if (s === 6 || s === 14) this.tone(t, midi(harmony.fifth), STEP * 2, 'triangle', 0.45);
-    if (s % 4 === 2) for (const n of harmony.chord) this.tone(t, midi(n), STEP * 0.9, 'square', 0.05, 1800);
-    const note = MELODY[bar][s];
+    if (s === 0 || s === 8) this.tone(t, midi(harmony.bass), stepLen * 3, 'triangle', 0.55);
+    if (s === 6 || s === 14) this.tone(t, midi(harmony.fifth), stepLen * 2, 'triangle', 0.45);
+    if (s % 4 === 2) for (const n of harmony.chord) this.tone(t, midi(n), stepLen * 0.9, 'square', 0.05, 1800);
+    const note = song.melody[bar][s];
     if (note) {
       let len = 1;
-      while (s + len < 16 && !MELODY[bar][s + len]) len++;
-      this.tone(t, midi(note), STEP * len * 0.95, 'sawtooth', 0.09, 2400, true);
+      while (s + len < 16 && !song.melody[bar][s + len]) len++;
+      if (song.lead === 'acordeon') this.tone(t, midi(note), stepLen * len * 0.95, 'sawtooth', 0.09, 2400, true);
+      else this.tone(t, midi(note), stepLen * len * 0.85, 'square', 0.06, 3200);
     }
   }
 

@@ -10,7 +10,7 @@ export function button(
   h: number,
   label: string,
   onClick: () => void,
-  opts: { enabled?: boolean; fill?: number; fontSize?: number } = {},
+  opts: { enabled?: boolean; fill?: number; fontSize?: number; fontFamily?: string } = {},
 ) {
   const enabled = opts.enabled ?? true;
   const box = scene.add
@@ -19,7 +19,7 @@ export function button(
     .setStrokeStyle(2, enabled ? 0xffffff : 0x4a5262)
     .setAlpha(enabled ? 1 : 0.5);
   const text = scene.add
-    .text(x + w / 2, y + h / 2, label, { fontFamily: FONT, fontSize: `${opts.fontSize ?? 15}px`, color: COLORS.text })
+    .text(x + w / 2, y + h / 2, label, { fontFamily: opts.fontFamily ?? FONT, fontSize: `${opts.fontSize ?? 15}px`, color: COLORS.text })
     .setOrigin(0.5)
     .setAlpha(enabled ? 1 : 0.5);
   if (enabled) {

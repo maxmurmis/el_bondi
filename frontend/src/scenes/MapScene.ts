@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { levels } from '../game/levels';
+import { balance } from '../game/balance';
 import { isLevelUnlocked, progression } from '../game/progression';
 import { drawHouse, drawMiniBus, drawStadium, hasTexture, sprite } from './draw';
 import { getProgress, getTeam } from './store';
@@ -39,6 +40,10 @@ export class MapScene extends Phaser.Scene {
       const open = isLevelUnlocked(p, i);
       const cleared = p.clearedLevels.includes(level.id);
       const { x, y } = level.map;
+      if (level.mode === 'boss') {
+        this.add.circle(x, y, 37, 0x172c50, 0.85).setStrokeStyle(3, 0xffd54f);
+        this.add.text(x, y + 65, 'BOSS', { fontFamily: FONT, fontSize: '16px', color: '#ffdf75', fontStyle: 'bold', stroke: '#172338', strokeThickness: 4 }).setOrigin(0.5);
+      }
       const pin = this.add.circle(x, y, 26, cleared ? 0x2e7d32 : open ? 0xc62828 : 0x616161).setStrokeStyle(4, 0xffffff);
       this.add.text(x, y, cleared ? '✔' : open ? String(i + 1) : '🔒', { fontFamily: FONT, fontSize: '22px', color: '#fff', fontStyle: 'bold' }).setOrigin(0.5);
       this.add.text(x, y + 40, level.name.replace(/^Nivel \d · /, ''), { fontFamily: FONT, fontSize: '18px', color: '#fff', fontStyle: 'bold', stroke: '#000', strokeThickness: 5 }).setOrigin(0.5);
@@ -78,9 +83,9 @@ export class MapScene extends Phaser.Scene {
     kb.on('keydown-LEFT', () => this.select(Math.max(0, this.selected - 1)));
 
     const last = (this.registry.get('mapSelected') as number | undefined) ?? highestOpen(p);
-    this.selected = last;
-    this.bus.setPosition(levels[last].map.x, levels[last].map.y - 30);
-    this.select(last);
+    this.selected = Math.max(0, Math.min(levels.length - 1, last));
+    this.bus.setPosition(levels[this.selected].map.x, levels[this.selected].map.y - 30);
+    this.select(this.selected);
   }
 
   private drawBackground(w: number, h: number) {
@@ -125,19 +130,25 @@ export class MapScene extends Phaser.Scene {
       : cleared
         ? '✔ Ganado. Volvé cuando quieras para juntar más plata.'
         : `Primera victoria: +${money(progression.currency.symbol, progression.payout.firstClearBonus[i])}`;
-    this.info.setText(`${level.name}\n${level.description}\n${status}`);
+    const deckReady = p.deck.length === balance.deckSize;
+    this.info.setText(`${level.name}\n${level.description}\n${status}${deckReady ? '' : '\n🃏 Sin cartas cargadas: pasá por el Taller y armá el mazo.'}`);
     if (this.playBtn) {
-      this.playBtn.box.setAlpha(open ? 1 : 0.4);
-      this.playBtn.text.setAlpha(open ? 1 : 0.4);
+      this.playBtn.box.setAlpha(open && deckReady ? 1 : 0.4);
+      this.playBtn.text.setAlpha(open && deckReady ? 1 : 0.4);
     }
   }
 
   private play() {
-    if (!isLevelUnlocked(getProgress(this), this.selected)) {
+    const p = getProgress(this);
+    if (!isLevelUnlocked(p, this.selected)) {
       this.cameras.main.shake(150, 0.004);
       return;
     }
-    this.scene.start('game', { levelIndex: this.selected, deck: getProgress(this).deck });
+    if (p.deck.length !== balance.deckSize) {
+      this.scene.start('shop');
+      return;
+    }
+    this.scene.start(levels[this.selected].mode === 'boss' ? 'boss' : 'game', { levelIndex: this.selected, deck: p.deck });
   }
 }
 

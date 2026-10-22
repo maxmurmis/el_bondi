@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { balance, type Balance } from './balance';
 import type { LevelDef } from './levels';
-import { actionTargets, chooseBranch, createSim, nextFork, step, useAction } from './sim';
+import { actionTargets, chooseBranch, createSim, isLampPowered, nextFork, rewindBus, step, useAction } from './sim';
 import { distance } from './levels';
 
 const STRAIGHT: LevelDef = {
@@ -154,6 +154,29 @@ describe('defensores', () => {
     expect(s.defenders[0].maxHp).toBe(balance.defenders.barra.hp * 2);
     expect(s.defenders[0].damage).toBe(balance.defenders.barra.damage * 3);
   });
+
+  it('el Trapito golpea una sola vez y roba del bolsillo', () => {
+    const s = createSim(withDefenders([{ type: 'trapito', col: 1, row: 6 }]), { balance: harmlessBus() });
+    s.coins = 50;
+    while (s.defenders[0].alive && s.outcome === 'playing') step(s, 100);
+    expect(s.defenders[0].alive).toBe(false);
+    expect(s.coins).toBe(50 - balance.defenders.trapito.stealCoins!);
+    expect(s.events.some((e) => e.kind === 'trapitoTheft')).toBe(true);
+  });
+
+  it('el Cordón policial frena el bondi y bloquea refuerzos', () => {
+    const s = createSim(withDefenders([{ type: 'cordon', col: 1, row: 6 }]), { balance: harmlessBus() });
+    s.coins = 500;
+    while (!s.bus.blocked && s.outcome === 'playing') step(s, 100);
+    expect(s.bus.blocked).toBe(true);
+    expect(useAction(s, 'refuerzos')).toBe('blocked');
+  });
+
+  it('el Loco del palo alcanza al bondi con daño melee', () => {
+    const s = createSim(withDefenders([{ type: 'loco_palo', col: 1, row: 6 }]), { balance: harmlessBus() });
+    step(s, 4000);
+    expect(s.bus.hp).toBeLessThan(s.bus.maxHp);
+  });
 });
 
 describe('aparición y movimiento', () => {
@@ -286,6 +309,25 @@ describe('acciones', () => {
     expect(s.events.some((e) => e.kind === 'actionLanded' && e.action === 'refuerzos')).toBe(true);
     expect(s.defenders[0].hp).toBeLessThan(s.defenders[0].maxHp);
   });
+
+  it('un móvil del canal fallado suma peaje a cada carta', () => {
+    const s = createSim(lvl, { balance: harmlessBus() });
+    step(s, 1);
+    s.coins = 100;
+    s.cardTax = 12;
+    expect(useAction(s, 'bajar_hinchas')).toBe('ok');
+    expect(s.coins).toBe(100 - balance.actions.bajar_hinchas.cost - 12);
+  });
+});
+
+describe('retroceso', () => {
+  it('el impacto del Gordo Ventilador retrocede el bondi dos cuadras', () => {
+    const s = createSim(STRAIGHT);
+    step(s, 6000);
+    const before = s.bus.pos.x;
+    rewindBus(s, 2);
+    expect(s.bus.pos.x).toBeCloseTo(before - 2, 4);
+  });
 });
 
 describe('blindaje', () => {
@@ -317,5 +359,38 @@ describe('derrota', () => {
     step(s, 200);
     expect(s.outcome).toBe('defeat');
     expect(s.bus.hp).toBe(0);
+  });
+});
+
+describe('oleadas y efectos nuevos', () => {
+  it('refuerzos alcanza como máximo cuatro enemigos y deja al resto intacto', () => {
+    const crowd = Array.from({ length: 8 }, (_, i) => ({ type: 'barra' as const, col: i % 4, row: 6 + Math.floor(i / 4) }));
+    const s = createSim(withDefenders(crowd), { balance: harmlessBus() });
+    step(s, 1); s.coins = 100;
+    expect(actionTargets(s, 'refuerzos')).toHaveLength(4);
+    expect(useAction(s, 'refuerzos')).toBe('ok');
+    step(s, balance.actions.refuerzos.delayMs);
+    expect(s.defenders.filter((d) => !d.alive)).toHaveLength(4);
+    expect(s.defenders.filter((d) => d.alive).every((d) => d.hp === d.maxHp)).toBe(true);
+  });
+  it('las variantes de piel no cambian vida, daño ni comportamiento de combate', () => {
+    const s = createSim(withDefenders([0, 1, 2].map((variant) => ({ type: 'barra', col: 1, row: variant + 6, variant }))));
+    expect(s.defenders.map((d) => d.variant)).toEqual([0, 1, 2]);
+    expect(new Set(s.defenders.map((d) => d.hp)).size).toBe(1);
+    expect(new Set(s.defenders.map((d) => d.damage)).size).toBe(1);
+  });
+  it('cortar luz apaga solo los faroles cercanos al lugar de la acción y luego los restaura', () => {
+    const s = createSim(STRAIGHT, { balance: harmlessBus(), deck: ['cortar_luz'] });
+    s.coins = 100;
+    const near = { x: 1, y: 5 }, far = { x: 20, y: 5 };
+    useAction(s, 'cortar_luz');
+    expect(isLampPowered(s, near)).toBe(true);
+    step(s, balance.actions.cortar_luz.delayMs);
+    expect(isLampPowered(s, near)).toBe(false);
+    expect(isLampPowered(s, far)).toBe(true);
+    step(s, balance.actions.cortar_luz.power - 50);
+    expect(isLampPowered(s, near)).toBe(false);
+    step(s, 50);
+    expect(isLampPowered(s, near)).toBe(true);
   });
 });

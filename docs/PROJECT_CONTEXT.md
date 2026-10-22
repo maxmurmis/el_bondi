@@ -13,9 +13,9 @@ La ambientación es el fútbol argentino.
 
 - **Vehículo**: el ómnibus del equipo del jugador, con el nombre y los dos colores que elige
   (por defecto rojo y blanco; referencia: `../referencias/sprites/omnibus-river.png`).
-- **Niveles**: 3, todos en La Boca (referencias: `referencias/nivel/`). Cada nivel suma
+- **Niveles**: 4, todos en La Boca (referencias: `referencias/nivel/`). Cada nivel suma
   defensores nuevos y más difíciles, y un camino más largo y con más bifurcaciones:
-  1. Caminito · 2. Del Valle Iberlucea · 3. La Bombonera.
+  1. Caminito · 2. Del Valle Iberlucea · 3. La Bombonera · 4. El Gorilón (boss fight).
 - **Defensores de Boca** (las "torres"):
 
 | Defensor | Rol de juego | Referencia |
@@ -26,7 +26,7 @@ La ambientación es el fútbol argentino.
 | Musicalizador | Gordo con bombo: potencia el daño de los defensores cercanos | — |
 | Balconero (nivel 3, propuesta D19) | Tira macetas desde los balcones: largo alcance | `nivel/caminito-fachadas.png` |
 
-- **Victoria**: el ómnibus llega al final de la calle con vida > 0.
+- **Victoria**: niveles 1–3, llegar al final con vida > 0; nivel 4, derrotar al Gorilón.
 - **Derrota**: la vida del ómnibus llega a 0.
 - **Mecánica**: el ómnibus avanza solo y tiene un ataque básico débil. El jugador gana monedas por cada enemigo
   derrotado y las gasta en acciones (bajar hinchas del bondi, coimear al comisario, cortar la
@@ -50,3 +50,40 @@ arte 3D. Por eso el plan evita el modelado 3D: los assets son sprites 2D con loo
 - [`DECISIONES.md`](DECISIONES.md): preguntas abiertas para Max, ordenadas por cuánto bloquean.
 - [`DECISIONES_TECNICAS.md`](DECISIONES_TECNICAS.md): decisiones ya tomadas.
 - [`../referencias/`](../referencias/): imágenes de referencia para sprites y level design.
+
+
+## Nivel 4 · El Gorilón (pedido de Max, 2026-10-20)
+
+Excepción aprobada al MVP de tres niveles: arena de boss alrededor de la Bombonera. Se desbloquea tras ganar el nivel 3 y aparece en el mapa con pin BOSS. No hay salida ni victoria por distancia: solo se gana al derrotar al Gorilón. El jugador elige avanzar/retroceder (flechas o A/D) y frena con Espacio; también hay botones.
+
+Piedrazo puntual y bombazo de bombo amplio, con zona fija y anticipación. Entre ataques queda vulnerable; oculto no recibe daño. Risa, canto sintetizado, escondite y Topo Gigio al derrotar al jugador. Esbirros trepador/cascotero/abanderado; el último potencia la cadencia cercana sin acumular. Mazo, mejoras, pagos y guardado compartidos con la campaña.
+
+Lógica pura en `game/boss.ts`, parámetros en `data/boss.json`, presentación en `scenes/BossScene.ts`, regiones de sprites en `scenes/bossFrames.ts` y efectos sintetizados en `audio/bossAudio.ts`. `?nivel=4` abre la arena y `?nivel=4&demo` activa el bot. Los tests de recorridos conservan sus reglas para niveles 1–3; la arena usa pruebas propias y se incluye en balance/campaña. El balance automático verifica reglas, pero el ajuste fino de diversión requiere playtest humano.
+
+## Combate, barrio y animaciones — 2026-10-20
+
+- Niveles con 36, 72 y 108 defensores, repartidos por todos los tramos. Vida base del bondi: 4000.
+- Refuerzos cuesta 45, recarga en 14 s, potencia 65, radio 3,5 y máximo 4 blancos cercanos. Bajar hinchas tiene máximo 3. Sindicalista ralentiza a 65% de velocidad.
+- Las mejoras cuestan 1,6 veces el valor anterior (redondeado a múltiplos de 5), para compensar la mayor recaudación sin acelerar demasiado la campaña. Desbloqueos conservan su precio.
+- Barrio cubierto sin huecos con catálogo de 20 lotes, esquinas explícitas, pasajes y plazas. No se colocan edificios en calles ni dentro de la zona de movimiento enemiga.
+- Tres variantes por enemigo. Barra y sindicalista usan 3 pasos, acción y derrota; el micro usa 3 cuadros por dirección. Las poses dependen del reloj de simulación.
+- Presidente de la AFA aparece en una llamada arriba de la pantalla. Se conserva el ID interno `presidente_fifa` para compatibilidad de partidas guardadas.
+- Cortar luz registra su centro al lanzar; al impactar apaga faroles del radio durante el efecto. Pausa congela el apagón y los efectos.
+
+## Taller y QTE — 2026-10-21
+
+- El Taller separa mejoras fijas ilimitadas de cartas por partida. Las cartas se cargan antes de salir, se cobran por uso y vencen cuando termina la ronda.
+- Refuerzos y Bajar hinchas escalan de manera directa con el nivel de Ataque; sus mejoras propias reducen costo y recarga. Las demás especiales también mejoran su efecto.
+- La calle suma Trapito, Cordón policial y Loco del palo; sus reglas viven en `data/balance.json` y sus posiciones reutilizan lotes legales definidos por `data/encounters.json`.
+- Dos interrupciones de habilidad manual agregan presión: el Gordo Ventilador y el Móvil del Canal. Cada derrota o escape muestra su escena breve picture-in-picture.
+
+Catálogo y prompts: `docs/arte/PROMPTS_GPT.md`. Validación: `docs/BALANCE_2026-10-20.md`.
+
+## Reparaciones de jugabilidad y lectura visual — 2026-10-22
+
+- Una cuenta nueva recibe equipados Bajar hinchas, Refuerzos, Jueguitos y Coimear al comisario. Guardados iniciales vacíos recuperan este mazo sin perder ahorros. Al terminar la ronda, las cartas siguen necesitando recarga gratuita en el Taller.
+- El Taller tiene secciones Bondi, Cargar cartas y Mejorar especiales. Los niveles especiales son permanentes (1–5), con precios, efecto, costo y recarga definidos en `data/progression.json`.
+- Pasiva seleccionable en campaña y boss: Disparar (por defecto), Reparar (18 HP/s) o Acelerar (×1,5). Reparar y acelerar sustituyen el disparo automático; las cartas siguen disponibles.
+- Ventilador con hoja de cuatro poses y clicks detectados en coordenadas de pantalla, contador visible y empuje persistente; 8 impactos ganan el evento. Pausa detiene su reloj.
+- Jueguitos usa cuatro poses de futbolista, pelota animada aparte y sprites de los blancos. Gorilón usa poses nuevas sin pared incrustada y la fachada de la arena como oclusión real.
+- La salida tiene un pórtico a cuadros y señal en el borde de pantalla. Los balconeros son inmóviles, con casa y balcón alineados, y tiran macetas desde su altura real.

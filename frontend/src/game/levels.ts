@@ -8,6 +8,7 @@ export interface Point {
 
 export interface LevelDef {
   id: string;
+  mode?: 'boss';
   name: string;
   description: string;
   cols: number;
@@ -17,7 +18,7 @@ export interface LevelDef {
   edges: Array<[string, string]>;
   start: string;
   exit: string;
-  defenders: Array<{ type: DefenderId; col: number; row: number }>;
+  defenders: Array<{ type: DefenderId; col: number; row: number; variant?: number }>;
   /** Position of the level on the neighborhood map, in screen pixels (1280×720). */
   map: { x: number; y: number };
 }
@@ -49,6 +50,7 @@ export function distanceToSegment(p: Point, a: Point, b: Point): number {
 
 /** Return every route from start to exit as a list of node ids. */
 export function allRoutes(level: LevelDef): string[][] {
+  if (level.mode === 'boss') return [];
   const routes: string[][] = [];
   const walk = (node: string, route: string[]) => {
     if (route.includes(node)) throw new Error(`ciclo en ${level.id} por ${node}`);
@@ -73,6 +75,7 @@ export function routeLength(level: LevelDef, route: string[]): number {
 
 /** Return the list of problems in a level definition; empty means valid. */
 export function validateLevel(level: LevelDef): string[] {
+  if (level.mode === 'boss') return level.defenders.length === 0 && level.edges.length === 0 ? [] : ['la arena no usa rutas ni defensores de recorrido'];
   const problems: string[] = [];
   const inside = (x: number, y: number) => x >= 0 && y >= 0 && x < level.cols && y < level.rows;
   for (const [id, [x, y]] of Object.entries(level.nodes)) {
@@ -102,6 +105,7 @@ export function validateLevel(level: LevelDef): string[] {
     problems.push((e as Error).message);
   }
   for (const d of level.defenders) {
+    if (d.variant !== undefined && (!Number.isInteger(d.variant) || d.variant < 0 || d.variant > 2)) problems.push(`variante inválida en ${d.col},${d.row}`);
     if (!DEFENDER_IDS.includes(d.type)) problems.push(`defensor de tipo desconocido ${d.type}`);
     if (!inside(d.col, d.row)) problems.push(`defensor ${d.type} fuera de la grilla en ${d.col},${d.row}`);
     const p = { x: d.col, y: d.row };

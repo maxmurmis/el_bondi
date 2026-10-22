@@ -1,12 +1,12 @@
 {
   "bus": {
-    "maxHp": 1000,
+    "maxHp": 4000,
     "armor": 0,
-    "speedTilesPerSec": 0.45,
+    "speedTilesPerSec": 0.675,
     "basicAttack": {
-      "damage": 14,
+      "damage": 30,
       "rangeTiles": 2.5,
-      "cooldownMs": 600
+      "cooldownMs": 1300
     }
   },
   "defenders": {
@@ -29,7 +29,7 @@
       "cooldownMs": 1500,
       "reward": 30,
       "speedTilesPerSec": 0.6,
-      "leashTiles": 1.0,
+      "leashTiles": 1,
       "revealTiles": 7
     },
     "sindicalista": {
@@ -39,9 +39,9 @@
       "rangeTiles": 2.5,
       "cooldownMs": 1000,
       "reward": 20,
-      "slowFactor": 0.5,
+      "slowFactor": 0.65,
       "speedTilesPerSec": 0.9,
-      "leashTiles": 2.0,
+      "leashTiles": 2,
       "revealTiles": 7
     },
     "musicalizador": {
@@ -53,7 +53,7 @@
       "reward": 20,
       "buffMultiplier": 1.3,
       "speedTilesPerSec": 0.5,
-      "leashTiles": 1.0,
+      "leashTiles": 1,
       "revealTiles": 7
     },
     "balconero": {
@@ -63,9 +63,44 @@
       "rangeTiles": 4.5,
       "cooldownMs": 1600,
       "reward": 25,
-      "speedTilesPerSec": 0.4,
-      "leashTiles": 0.8,
+      "speedTilesPerSec": 0,
+      "leashTiles": 0,
       "revealTiles": 8
+    },
+    "trapito": {
+      "name": "Trapito",
+      "hp": 20,
+      "damage": 0,
+      "rangeTiles": 1.15,
+      "cooldownMs": 1000,
+      "reward": 12,
+      "speedTilesPerSec": 1.5,
+      "leashTiles": 2.4,
+      "revealTiles": 6,
+      "stealCoins": 28
+    },
+    "cordon": {
+      "name": "Cordón policial",
+      "hp": 150,
+      "damage": 0,
+      "rangeTiles": 1.7,
+      "cooldownMs": 1000,
+      "reward": 35,
+      "speedTilesPerSec": 0,
+      "leashTiles": 0,
+      "revealTiles": 7,
+      "roadblock": true
+    },
+    "loco_palo": {
+      "name": "Loco del palo",
+      "hp": 85,
+      "damage": 18,
+      "rangeTiles": 2.4,
+      "cooldownMs": 1250,
+      "reward": 24,
+      "speedTilesPerSec": 1.15,
+      "leashTiles": 2,
+      "revealTiles": 7
     }
   },
   "actions": {
@@ -76,25 +111,30 @@
       "cooldownMs": 6000,
       "power": 60,
       "radiusTiles": 3,
-      "delayMs": 700
+      "delayMs": 700,
+      "maxTargets": 3,
+      "specialCard": true
     },
     "refuerzos": {
       "name": "Llamar refuerzos",
       "kind": "area_damage",
-      "cost": 40,
-      "cooldownMs": 10000,
-      "power": 90,
-      "radiusTiles": 4.5,
-      "delayMs": 1100
+      "cost": 45,
+      "cooldownMs": 14000,
+      "power": 65,
+      "radiusTiles": 3.5,
+      "delayMs": 1100,
+      "maxTargets": 4,
+      "specialCard": true
     },
     "presidente_fifa": {
-      "name": "Llamar al presidente de la FIFA",
+      "name": "Llamar al presidente de la AFA",
       "kind": "single_damage",
       "cost": 60,
       "cooldownMs": 20000,
       "power": 220,
       "radiusTiles": 6,
       "delayMs": 700
+      ,"specialCard": true
     },
     "coimear_comisario": {
       "name": "Coimear al comisario",
@@ -104,6 +144,7 @@
       "power": 8000,
       "radiusTiles": 6,
       "delayMs": 700
+      ,"specialCard": true
     },
     "cortar_luz": {
       "name": "Cortar la luz del barrio",
@@ -113,6 +154,7 @@
       "power": 5000,
       "radiusTiles": 6,
       "delayMs": 300
+      ,"specialCard": true
     },
     "jueguitos": {
       "name": "Jueguitos del famoso",
@@ -121,7 +163,8 @@
       "cooldownMs": 12000,
       "power": 6000,
       "radiusTiles": 3,
-      "delayMs": 400
+      "delayMs": 400,
+      "specialCard": true
     }
   },
   "coefficients": {
@@ -129,43 +172,61 @@
       "barra": 1.5,
       "lider": 0.7,
       "sindicalista": 0.5,
-      "musicalizador": 1.0,
+      "musicalizador": 1,
       "balconero": 0.4
+      ,"trapito": 1,
+      "cordon": 0.25,
+      "loco_palo": 1
     },
     "refuerzos": {
       "barra": 1.2,
-      "lider": 1.0,
+      "lider": 1,
       "sindicalista": 0.5,
       "musicalizador": 1.2,
       "balconero": 0.8
+      ,"trapito": 1,
+      "cordon": 0.25,
+      "loco_palo": 1
     },
     "presidente_fifa": {
       "barra": 0.5,
       "lider": 0.8,
       "sindicalista": 1.5,
-      "musicalizador": 1.0,
-      "balconero": 1.0
+      "musicalizador": 1,
+      "balconero": 1
+      ,"trapito": 1,
+      "cordon": 1,
+      "loco_palo": 1
     },
     "coimear_comisario": {
       "barra": 0.7,
       "lider": 1.5,
       "sindicalista": 1.2,
       "musicalizador": 0.7,
-      "balconero": 1.0
+      "balconero": 1
+      ,"trapito": 1,
+      "cordon": 2,
+      "loco_palo": 1
     },
     "cortar_luz": {
-      "barra": 1.0,
-      "lider": 1.0,
+      "barra": 1,
+      "lider": 1,
       "sindicalista": 0.7,
       "musicalizador": 1.5,
       "balconero": 1.3
+      ,"trapito": 1,
+      "cordon": 1,
+      "loco_palo": 1
     },
     "jueguitos": {
       "barra": 1.3,
-      "lider": 1.0,
+      "lider": 1,
       "sindicalista": 0.5,
       "musicalizador": 1.2,
-      "balconero": 0.6
+      "balconero": 0.6,
+      "trapito": 1,
+      "cordon": 0.5,
+      "loco_palo": 0.8
     }
   },
   "deckSize": 4,

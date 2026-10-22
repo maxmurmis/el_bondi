@@ -42,6 +42,8 @@ en `frontend/src/assets/`. La moneda vigente es **pesos** (`ui/pesos.png`).
 | `ui/logo.png` | 1200×400 | Transparente |
 | `ui/fondo_menu.png` | 1280×720 | Opaco |
 | `ui/mapa_barrio.png` | 1280×720 | Opaco |
+| `ui/fondo_mazo.png` | 1280×720 | Opaco |
+| `ui/fondo_taller.png` | 1280×720 | Opaco |
 
 Generación: herramienta integrada ImageGen, una imagen por asset con la hoja aprobada
 como referencia. Los dos micros comparten referencia de vehículo. Exportación con
@@ -207,6 +209,24 @@ Use case: stylized-concept. ONE production videogame asset for El Bondi. Match a
 Use case: stylized-concept. ONE production videogame asset for El Bondi. Match attached APPROVED NEW PIXEL ART reference, not mobile cartoon art. 1990s urban 2D arcade hand-placed pixel aesthetic, restrained NES simplicity and early PlayStation texture economy. Sharp visibly square pixel clusters, angular silhouettes, limited palette 24-32 colors, 2-3 FLAT shades per material, navy outlines and sparse dithering. Adult humans with NORMAL head size about1/7 body, not cute chibi. Worn working-class Caminito corrugated architecture, restrained warm afternoon colors. No smooth gradients, antialiasing, blur, glossy 3D, soft airbrushed shading, voxel cubes, big heads, real crests, sponsors, watermarks. Fullscreen level selection MAP, landscape16:9. Same mature coarse pixel art as reference map. Bird's-eye isometric La Boca: closely packed modest colorful Caminito corrugated-metal homes with simple shutters, narrow corner facades and iron balconies, gray streets. Navy/gold horseshoe stadium upper-right with one tall straight stand. River along bottom full width, dark iron transporter bridge left. THREE EMPTY pale neighborhood plaza clearings of diameter120px in final1280x720 at x250,y520; x640,y390; x1010,y235, linked by pale streets. Last plaza in front of stadium. Keep buildings off these clearings, and top60px/bottom110px visually calm. Do not render pins, numbers, text or UI. Full opaque scene. Requested output 1280x720px. Compose as320x180 logical pixels enlarged with crisp block edges to1280x720.
 ```
 
+## Fase 3c — Fondos de Mazo y Taller
+
+Pedido de Max del 2026-10-20. Generados con `codex exec` y la hoja de estilo como referencia,
+exportados a 1280×720 con nearest-neighbor. Las escenas los tapan con paneles semitransparentes
+de 1040 px centrados: los objetos importantes van en los bordes y la franja de arriba.
+
+### ui/fondo_mazo.png
+
+```text
+Use case: stylized-concept. ONE production videogame asset for El Bondi. Match attached APPROVED NEW PIXEL ART reference, not mobile cartoon art. 1990s urban 2D arcade hand-placed pixel aesthetic, restrained NES simplicity and early PlayStation texture economy. Sharp visibly square pixel clusters, angular silhouettes, limited palette 24-32 colors, 2-3 FLAT shades per material, navy outlines and sparse dithering. Adult humans with NORMAL head size about1/7 body, not cute chibi. No smooth gradients, antialiasing, blur, glossy 3D, soft airbrushed shading, voxel cubes, big heads, real crests, real logos, sponsors, watermarks. Fullscreen BACKGROUND only, landscape 16:9, for the "build your deck" menu screen. Interior of the powerful, old-school office of an Argentine football federation boss, seen frontally from behind a huge dark mahogany executive desk that fills the lower 30% of the frame, desk edge at the very bottom. On the desk at the outer left and right ends: brass desk lamp, rotary phone, a judge gavel, stacks of contracts with red wax seals, envelopes of banknotes, a crystal ashtray with cigar, a generic gold football trophy cup. Back wall: dark wood paneling, framed light-blue-and-white striped pennants and old team photos (no readable text, no real crests), a light-blue and white sky-blue striped national flag on a pole in a corner, glass cabinet full of generic gold trophies, heavy burgundy curtains, warm lamp light, dusty smoky 1990s atmosphere. Desk surface center and the whole central area must be calm, low-detail and fairly dark (UI cards will be drawn over 80% of the center), interesting props only at the outer edges and top band. NO people, NO text, NO UI, entirely opaque. Requested output 1280x720px. Compose as 320x180 logical pixels enlarged with crisp block edges to 1280x720.
+```
+
+### ui/fondo_taller.png
+
+```text
+Use case: stylized-concept. ONE production videogame asset for El Bondi. Match attached APPROVED NEW PIXEL ART reference, not mobile cartoon art. 1990s urban 2D arcade hand-placed pixel aesthetic, restrained NES simplicity and early PlayStation texture economy. Sharp visibly square pixel clusters, angular silhouettes, limited palette 24-32 colors, 2-3 FLAT shades per material, navy outlines and sparse dithering. Adult humans with NORMAL head size about1/7 body, not cute chibi. No smooth gradients, antialiasing, blur, glossy 3D, soft airbrushed shading, voxel cubes, big heads, real crests, real logos, sponsors, watermarks. Fullscreen BACKGROUND only, landscape 16:9, for the bus upgrade shop screen "Taller del bondi". Interior of a gritty 1990s Buenos Aires bus repair garage in La Boca: corrugated metal walls painted faded red and white, steel roof trusses with hanging industrial lamps, a pegboard wall with wrenches and tools, oil drums, stacked big tyres, a hydraulic jack, a workbench with a vice, a red and white striped team flag hung on the wall (no crest), a hand-painted-look sign shape with no readable text, concrete floor with oil stains. At the far right edge, the front half of an elongated RED AND WHITE coach bus with a white diagonal stripe is parked on the service pit, hood open. Central area must be calm, low-detail and fairly dark (UI rows will be drawn over most of the center), interesting props at the outer left and right edges and the top band. Warm tungsten light mixed with cool blue from a high window. NO people, NO text, NO UI, entirely opaque. Requested output 1280x720px. Compose as 320x180 logical pixels enlarged with crisp block edges to 1280x720.
+```
+
 ## Fase 3b — Animaciones de acciones (pendientes)
 
 Pedido de Max del 2026-10-20. Estas imágenes todavía no existen: el juego usa una forma provisoria
@@ -278,9 +298,60 @@ Sin voces. Que pueda repetirse en loop sin corte. Duración 1:30.
 
 Después de descargarlo, pasámelo y lo integro con su loop y el control de volumen de Opciones.
 
-## Animaciones
+## Nivel 4: Gorilón (2026-10-20)
 
-El juego anima los sprites quietos: los defensores saltan cuando aparecen, rebotan al caminar
-y se tiñen cuando están aturdidos, y el bondi se sacude con cada golpe. Las acciones se animan
-moviendo los sprites `fx/*` (prompts 26–32) y el ícono de la acción salta sobre el bondi. Si después queremos animaciones cuadro por cuadro, se hacen en
-una segunda pasada.
+Assets aprobados por Max: estadio pixel v2, secuencias v1 y monitos v1. Derivados con ImageGen integrado: fondos transparentes, arena sin boss/micro y tira de combate. Se conservan piluso, camiseta azul y oro, proporciones y gesto Topo Gigio de la referencia aportada. Sin escudos, sponsors ni cara humana.
+
+- `boss/arena.png`: 1536×1024, alfa, estadio vacío con calle y casas.
+- `boss/sequences.png`: 1536×1024, alfa, cuatro filas de cuatro poses.
+- `boss/combat.png`: 2172×724, alfa, espera/piedrazo/cansancio.
+- `boss/monitos.png`: 1536×1024, alfa, tres variantes y acciones.
+
+Las regiones y pivotes se registran en `scenes/bossFrames.ts`. Son poses clave animadas por el motor con cambios de cuadro y movimiento; no una animación dibujada con interpolación completa. Cada textura tiene fallback geométrico.
+
+
+## Ampliación de barrio y animaciones — 2026-10-20
+
+Arte generado con la herramienta integrada `image_gen`, exportado con alpha binario y escalado nearest-neighbor. Los 35 prompts completos, destinos y tamaños están en [PROMPTS_AMPLIACION_2026-10-20.json](PROMPTS_AMPLIACION_2026-10-20.json). Las imágenes finales viven en `frontend/src/assets/barrio/`, `unidades/`, `bondi/` y `fx/afa_call.png`. No dependen de rutas de generación externas.
+
+### Catálogo de lotes
+
+Cada celda del barrio tiene calle, pasaje, vereda o un lote; no hay celdas vacías. Las piezas rectangulares pueden intercambiar sus ejes mediante espejado. Los edificios no invaden la zona de movimiento de enemigos. La Bombonera conserva un lote propio de 6×5.
+
+| Asset | Cuadrícula | Ubicación |
+|---|---|---|
+| Casa roja (`casa_roja`) | 1×1 | Entre medianeras |
+| Casa azul (`casa_azul`) | 1×1 | Entre medianeras |
+| Casa verde (`casa_verde`) | 1×1 | Entre medianeras |
+| Casa con balcón (`casa_balcon`) | 1×1 | Ambas |
+| Esquina amarilla (`esquina_amarilla`) | 1×1 | Sólo esquina |
+| Esquina celeste (`esquina_celeste`) | 1×1 | Sólo esquina |
+| Conventillo (`conventillo`) | 1×2 | Entre medianeras |
+| Almacén (`almacen`) | 1×2 | Sólo esquina |
+| Comisaría (`comisaria`) | 1×2 | Entre medianeras |
+| Panadería (`panaderia`) | 1×2 | Entre medianeras |
+| Kiosco (`kiosco`) | 1×1 | Sólo esquina |
+| Bar de esquina (`bar_esquina`) | 1×2 | Sólo esquina |
+| Taller (`taller`) | 1×2 | Entre medianeras |
+| Club del barrio (`club_barrio`) | 2×2 | Entre medianeras |
+| Plaza arbolada (`plaza_arbolada`) | 2×2 | Ambas |
+| Plaza con canchita (`plaza_cancha`) | 2×2 | Ambas |
+| Plaza del barrio (`plaza_monumento`) | 2×2 | Ambas |
+| Pasaje peatonal (`pasaje`) | 1×2 | Ambas |
+| Patio compartido (`patio`) | 1×1 | Ambas |
+| Jardín de vereda (`jardin`) | 1×1 | Ambas |
+
+### Fotogramas
+
+Barra y sindicalista tienen tres variantes de piel y tiras horizontales de 640×160, celdas de 128×160: `0,1,2` caminar, `3` tirar piedra / hablar por teléfono, `4` derrota. Al detenerse usan el cuadro 1; la derrota se desvanece en 1800 ms. Líder, musicalizador y balconero tienen el original y variantes v2/v3. El tono de piel no modifica estadísticas.
+
+Micro SE/NE: tiras de 768×192, tres cuadros de 256×192; hinchas parados arriba, brazos y banderas en movimiento. Se usan en el vehículo principal y en refuerzos. La llamada AFA usa un retrato de 512×384 dentro de un recuadro fijo en la parte superior. `animation.json` configura tiempos; pausa y velocidad afectan poses y efectos.
+
+Los faroles se colocan como objetos independientes. Cortar la luz apaga su halo y oscurece el farol sólo dentro del radio de la acción, desde el impacto hasta que vence el efecto. Los faroles de fuera del radio siguen encendidos.
+# Reparaciones visuales · 2026-10-22
+
+Generación integrada con ImageGen. Fondo alfa real, píxel nítido, contorno oscuro, estética arcade 90s del juego, sin letras ni marcas.
+
+- `fx/gordo_ventilador.png`: hoja 1024×1024, 2×2 celdas iguales. Hincha adulto corpulento con short azul y amarillo, panza visible, gira su remera azul y amarilla como hélice sobre la cabeza. Cuatro ángulos de hélice, cuerpo y escala idénticos, sprite completo centrado en cada celda.
+- `fx/crack_anim.png`: hoja 1024×1024, 2×2 celdas iguales. Futbolista ficticio adulto, pelo oscuro, camiseta blanca con banda roja, short negro. Cuatro poses alternando pies al hacer jueguitos, sin pelota (animada aparte), pies en la misma línea y figura completa.
+- `boss/gorilon_v2.png`: hoja 1536×1024, 3×2 celdas iguales. Gorila marrón con camiseta azul y franja amarilla y gorrito, torso superior. Poses: espera con manos apoyadas, levanta piedra, agotado, canta, golpea bombo, Topo Gigio. Sin pared, estadio ni plataforma: la oclusión usa la fachada real de la arena. Misma escala y base en las seis celdas.

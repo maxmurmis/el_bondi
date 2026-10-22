@@ -1,12 +1,15 @@
 import Phaser from 'phaser';
 import { greedyTurn } from '../game/autoplay';
 import { balance } from '../game/balance';
-import { decorations, GROUND_MARGIN, isAlley, isStreet } from '../game/decor';
+import { cellKey, decorations, GROUND_MARGIN, neighborhood } from '../game/decor';
 import { gridToScreen, TILE_H, TILE_W } from '../game/iso';
 import { levels, nodePoint, outgoing, type LevelDef, type Point } from '../game/levels';
 import { applyRunResult, applyUpgrades, isLevelUnlocked, progression } from '../game/progression';
-import { actionTargets, chooseBranch, createSim, drainEvents, nextFork, step, useAction, type SimState } from '../game/sim';
+import { actionTargets, chooseBranch, createSim, drainEvents, isLampPowered, nextFork, rewindBus, step, useAction, type SimState } from '../game/sim';
+import { ANIMATED_DEFENDERS, defeatAlpha, unitFrame, unitTextureKey, vehicleFrame } from '../game/unitVisual';
 import { pickFrase } from '../game/frases';
+import { clickFan, fanConfig, fanPosition, mobileConfig, rollQteSchedule, type FanQte } from '../game/fanQte';
+import { passiveSelector } from './passiveSelector';
 import { playActionFx } from './actionFx';
 import { drawHouse, drawLamp, drawStadium, hasTexture, sprite } from './draw';
 import { getProgress, getTeam, setProgress } from './store';
@@ -25,6 +28,17 @@ interface Flash {
   to: Point;
   color: number;
   ttl: number;
+}
+
+interface MobileQte {
+  root: Phaser.GameObjects.Container;
+  ink: Phaser.GameObjects.Graphics;
+  van: Phaser.GameObjects.Container;
+  route: Point[];
+  startedAt: number;
+  lastCheckpoint: number;
+  drawing: boolean;
+  lastPoint: Point | null;
 }
 
 const ISO_RADIUS_X = (TILE_W / 2) * Math.SQRT2;
@@ -52,7 +66,7 @@ export class GameScene extends Phaser.Scene {
   private busKeys: Record<'bondi_se' | 'bondi_ne', string> = { bondi_se: 'bondi_se', bondi_ne: 'bondi_ne' };
   private busDisplay = 0;
   private defenderSprites: Array<Phaser.GameObjects.Image | null> = [];
-  private decor: Array<{ obj: Phaser.GameObjects.Image | Phaser.GameObjects.Graphics; x: number; y: number; tall: boolean }> = [];
+  private decor: Array<{ obj: Phaser.GameObjects.Image | Phaser.GameObjects.Graphics; kind: string; grid: Point; x: number; y: number; tall: boolean; glow?: Phaser.GameObjects.Ellipse }> = [];
   private hud!: Phaser.GameObjects.Text;
   private hpBar!: Phaser.GameObjects.Graphics;
   private forkHint!: Phaser.GameObjects.Text;
@@ -66,6 +80,14 @@ export class GameScene extends Phaser.Scene {
   private speed = 1;
   private paused = false;
   private ended = false;
+  private activeQte: 'fan' | 'mobile' | null = null;
+  private fanRoot: Phaser.GameObjects.Container | null = null;
+  private fan: FanQte | null = null;
+  private fanStartedAt = 0;
+  private exitHint!: Phaser.GameObjects.Container;
+  private mobileQte: MobileQte | null = null;
+  private qteSchedule = rollQteSchedule();
+  private qteFreezeUntil = 0;
 
   constructor() {
     super('game');
@@ -86,7 +108,16 @@ export class GameScene extends Phaser.Scene {
     this.busSprite = null;
     this.hoverAction = null;
     this.paused = false;
+    this.speed = 1;
+    this.time.timeScale = 1;
+    this.tweens.timeScale = 1;
     this.ended = false;
+    this.activeQte = null;
+    this.fanRoot = null;
+    this.fan = null;
+    this.mobileQte = null;
+    this.qteSchedule = rollQteSchedule();
+    this.qteFreezeUntil = 0;
   }
 
   private toScreen(p: Point): Point {
@@ -106,9 +137,13 @@ export class GameScene extends Phaser.Scene {
     this.overlay = this.add.graphics().setDepth(DEPTH.overlay);
 
     this.level.defenders.forEach((d, i) => {
-      const look = DEFENDER_LOOK[d.type];
+      const type = this.sim.defenders[i].type;
+      const look = DEFENDER_LOOK[type];
       const p = this.toScreen({ x: d.col, y: d.row });
-      this.defenderSprites[i] = hasTexture(this, d.type) ? sprite(this, d.type, p.x, p.y).setVisible(false) : null;
+      const wanted = unitTextureKey(type, this.sim.defenders[i].variant);
+      const key = hasTexture(this, wanted) ? wanted : type;
+      this.defenderSprites[i] = hasTexture(this, key) ? sprite(this, key, p.x, p.y).setVisible(false) : null;
+      if (type === 'balconero') this.drawBalconyHome(p);
       this.labels[i] = this.add
         .text(p.x, p.y - look.radius, look.label, { fontFamily: FONT, fontSize: '11px', color: '#fff', fontStyle: 'bold' })
         .setOrigin(0.5)
@@ -118,9 +153,12 @@ export class GameScene extends Phaser.Scene {
 
     this.bus = this.add.container(0, 0);
     const colores = getTeam(this).colores;
-    this.busKeys = { bondi_se: teamTexture(this, 'bondi_se', colores) ?? 'bondi_se', bondi_ne: teamTexture(this, 'bondi_ne', colores) ?? 'bondi_ne' };
+    for (const direction of ['bondi_se', 'bondi_ne'] as const) {
+      const source = hasTexture(this, `${direction}_anim`) ? `${direction}_anim` : direction;
+      this.busKeys[direction] = teamTexture(this, source, colores, source.endsWith('_anim') ? 2 : 6) ?? source;
+    }
     if (hasTexture(this, 'bondi_se')) {
-      this.busSprite = sprite(this, 'bondi_se', 0, 6);
+      this.busSprite = sprite(this, hasTexture(this, 'bondi_se_anim') ? 'bondi_se_anim' : 'bondi_se', 0, 6);
       this.busDisplay = this.busSprite.displayHeight;
       this.setBusTexture(this.busKeys.bondi_se);
       this.bus.add(this.busSprite);
@@ -134,7 +172,28 @@ export class GameScene extends Phaser.Scene {
 
     this.buildHud();
     this.bindKeys();
+    this.input.on('pointerdown', this.qtePointerDown, this);
+    this.input.on('pointermove', this.qtePointerMove, this);
+    this.input.on('pointerup', this.qtePointerUp, this);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.clearQte();
+      this.input.off('pointerdown', this.qtePointerDown, this);
+      this.input.off('pointermove', this.qtePointerMove, this);
+      this.input.off('pointerup', this.qtePointerUp, this);
+      this.input.keyboard?.removeAllListeners();
+    });
+    const params = new URLSearchParams(location.search);
+    if (import.meta.env.DEV && params.get('qte') === 'fan') this.time.delayedCall(500, () => { this.qteSchedule = this.qteSchedule.filter((q) => q.kind !== 'fan'); this.startFanQte(); });
     this.render();
+    if (import.meta.env.DEV && params.has('preview')) {
+      const balcony = this.sim.defenders.find((d) => d.type === 'balconero');
+      const point = params.get('preview') === 'balcony' && balcony ? balcony.home : nodePoint(this.level, this.level.exit);
+      if (params.get('preview') === 'balcony' && balcony) { balcony.revealed = true; balcony.revealedAtMs = -1000; }
+      const p = this.toScreen(point);
+      this.cameras.main.stopFollow().centerOn(p.x, p.y - 55);
+      this.paused = true;
+      this.render();
+    }
   }
 
   /** Tile the whole world rectangle, not only the level grid: past the grid it is sidewalk and side streets. */
@@ -147,8 +206,8 @@ export class GameScene extends Phaser.Scene {
       for (let r = -M; r < this.level.rows + M; r++) {
         const { x, y } = this.toScreen({ x: c, y: r });
         if (x < -TILE_W || y < -TILE_H || x > worldW + TILE_W || y > worldH + TILE_H) continue;
-        const inGrid = c >= 0 && r >= 0 && c < this.level.cols && r < this.level.rows;
-        const street = inGrid ? isStreet(this.level, c, r) : isAlley(this.level, c, r);
+        const cell = neighborhood(this.level).cells.get(cellKey(c, r));
+        const street = cell?.kind === 'road' || cell?.kind === 'lane';
         if (useTiles) {
           const key = street ? 'calle' : (((c * 7 + r * 13) % 5) + 5) % 5 === 0 && hasTexture(this, 'suelo_2') ? 'suelo_2' : 'suelo_1';
           const img = this.make.image({ key, add: false }).setScale(TILE_W / 256);
@@ -171,26 +230,52 @@ export class GameScene extends Phaser.Scene {
     if (!useTiles) rt.draw(g, 0, 0);
     g.destroy();
     const exit = this.toScreen(nodePoint(this.level, this.level.exit));
-    this.add.circle(exit.x, exit.y, 16, 0x2e7d32).setDepth(DEPTH.world + exit.y - 1);
+    const finish = this.add.graphics().setPosition(exit.x, exit.y).setDepth(DEPTH.arrows - 1);
+    finish.lineStyle(5, 0xffdf75, 0.9).strokeEllipse(0, 0, 110, 56);
+    finish.fillStyle(0x122235).fillRect(-51, -132, 5, 132).fillRect(47, -85, 5, 110);
+    // A chequered banner at the exact terminal node; drawn above scenery.
+    for (let row = 0; row < 3; row++) for (let col = 0; col < 8; col++) {
+      finish.fillStyle((row + col) % 2 ? 0x172338 : 0xfff4cb).fillRect(-46 + col * 12, -130 + row * 12 + col * 5, 12, 12);
+    }
+    this.tweens.add({ targets: finish, alpha: 0.72, duration: 650, yoyo: true, repeat: -1 });
   }
 
-  /** A house stands on its 2×2 lot, anchored at the lot's front corner and sorted by the lot center. */
+  /** The old balcony-only sprite needs a fixed facade underneath it, not a walking leash. */
+  private drawBalconyHome(p: Point) {
+    if (hasTexture(this, 'casa_balcon')) {
+      const house = sprite(this, 'casa_balcon', p.x + 10, p.y + 12).setDisplaySize(96, 144).setDepth(DEPTH.world + p.y - 1);
+      this.decor.push({ obj: house, kind: 'casa_balcon', grid: { x: 0, y: 0 }, x: p.x + 10, y: p.y, tall: true });
+      return;
+    }
+    const g = this.add.graphics().setPosition(p.x, p.y).setDepth(DEPTH.world + p.y - 1);
+    g.fillStyle(0x1b5665).fillRect(-25, -114, 50, 116);
+    g.fillStyle(0x267d8c).fillRect(-25, -114, 28, 116);
+    g.lineStyle(2, 0x153943).strokeRect(-25, -114, 50, 116);
+    for (let y = -106; y < -8; y += 9) g.lineStyle(1, 0x8bc3bb, 0.4).lineBetween(-24, y, 24, y);
+    g.fillStyle(0x172a3e).fillRect(-17, -103, 28, 48).fillRect(-10, -35, 21, 37);
+    g.fillStyle(0xe4bb69).fillRect(-20, -58, 43, 5).fillRect(-29, -120, 58, 6);
+  }
+
+  /** Scale each asset to its explicit occupied cells; mirroring swaps the axes of rectangular lots. */
   private drawDecor() {
     decorations(this.level).forEach((d, i) => {
       const { x, y } = this.toScreen({ x: d.col, y: d.row });
       const depth = DEPTH.world + y;
-      const house = d.kind.startsWith('casa');
-      const tall = d.kind !== 'farol';
-      const foot = house ? this.toScreen({ x: d.col + 1, y: d.row + 1 }) : { x, y: y + TILE_H / 2 };
+      const tall = d.tall;
+      const foot = { x, y: y + (d.cols + d.rows) * TILE_H / 4 };
+      if (foot.x < -300 || foot.y < -200 || foot.x > this.cameras.main.getBounds().width + 300 || foot.y > this.cameras.main.getBounds().height + 300) return;
       if (hasTexture(this, d.kind)) {
-        this.decor.push({ obj: sprite(this, d.kind, foot.x, foot.y).setFlipX(!!d.flip).setDepth(depth), x, y, tall });
+        const obj = sprite(this, d.kind, foot.x, foot.y).setFlipX(d.flip).setDepth(depth);
+        if (d.kind !== 'farol') obj.setScale((d.cols + d.rows) * TILE_W / 2 / (obj.width * 0.94));
+        const glow = d.kind === 'farol' ? this.add.ellipse(foot.x, foot.y - obj.displayHeight * 0.72, 24, 12, 0xffd878, 0.24).setDepth(depth + 1) : undefined;
+        this.decor.push({ obj, kind: d.kind, grid: { x: d.col, y: d.row }, x, y, tall, glow });
         return;
       }
       const g = this.add.graphics().setDepth(depth);
       if (d.kind === 'farol') drawLamp(g, x, y);
       else if (d.kind === 'bombonera') drawStadium(g, x, y);
       else drawHouse(g, x, foot.y, i * 3 + Math.floor(d.col));
-      this.decor.push({ obj: g, x, y, tall });
+      this.decor.push({ obj: g, kind: d.kind, grid: { x: d.col, y: d.row }, x, y, tall });
     });
   }
 
@@ -207,6 +292,13 @@ export class GameScene extends Phaser.Scene {
       .setScrollFactor(0)
       .setDepth(D + 1);
     muteButton(this, w - 32, 32);
+    passiveSelector(this, 16, 90, D + 4, () => this.sim.bus.passive, (mode) => { if (!this.paused && !this.ended) this.sim.bus.passive = mode; });
+    this.exitHint = this.add.container(0, 0).setScrollFactor(0).setDepth(D + 3);
+    const flag = this.add.graphics();
+    flag.fillStyle(0x142137, 0.88).fillRoundedRect(-25, -30, 50, 60, 8);
+    flag.lineStyle(3, 0xffdf75).lineBetween(-12, 19, -12, -19);
+    for (let r = 0; r < 2; r++) for (let c = 0; c < 4; c++) flag.fillStyle((r + c) % 2 ? 0x172338 : 0xffffff).fillRect(-10 + c * 7, -19 + r * 8, 7, 8);
+    this.exitHint.add(flag);
     this.forkHint = this.add
       .text(w / 2, 80, '', { fontFamily: FONT, fontSize: '16px', color: COLORS.gold, backgroundColor: '#000000aa', padding: { x: 10, y: 6 } })
       .setOrigin(0.5, 0)
@@ -253,7 +345,7 @@ export class GameScene extends Phaser.Scene {
     kb.on('keydown-N', () => {
       if (this.ended && this.levelIndex + 1 < levels.length && isLevelUnlocked(getProgress(this), this.levelIndex + 1)) {
         this.registry.set('mapSelected', this.levelIndex + 1);
-        this.scene.start('game', { levelIndex: this.levelIndex + 1, deck: this.sim.deck });
+        this.scene.start(levels[this.levelIndex + 1].mode === 'boss' ? 'boss' : 'game', { levelIndex: this.levelIndex + 1, deck: this.sim.deck });
       }
     });
   }
@@ -261,17 +353,21 @@ export class GameScene extends Phaser.Scene {
   private fire(id: string) {
     if (this.paused) return;
     const r = useAction(this.sim, id);
-    const msg = { cooldown: 'En recarga', no_coins: 'No te alcanza la plata', not_in_deck: '', finished: '', ok: '' }[r];
+    const msg = { cooldown: 'En recarga', no_coins: 'No te alcanza la plata', blocked: 'El cordón no deja entrar refuerzos', not_in_deck: '', finished: '', ok: '' }[r];
     if (msg) this.floatText(this.sim.bus.pos, msg, COLORS.bad);
   }
 
   update(_time: number, delta: number) {
-    if (!this.paused && !this.ended) {
+    this.tweens.timeScale = this.paused ? 0 : this.speed;
+    this.time.timeScale = this.paused ? 0 : this.speed;
+    if (!this.paused && !this.ended && this.time.now >= this.qteFreezeUntil) {
       if (this.registry.get('demo')) greedyTurn(this.sim);
       step(this.sim, Math.min(delta, MAX_FRAME_MS) * this.speed);
     }
     this.consumeEvents();
     this.flashes = this.flashes.filter((f) => (f.ttl -= delta) > 0);
+    this.maybeStartQte();
+    this.updateQte();
     this.render();
     if (this.sim.outcome !== 'playing' && !this.ended) this.showEnd();
   }
@@ -282,19 +378,33 @@ export class GameScene extends Phaser.Scene {
       if (e.kind === 'busShot') {
         this.flashes.push({ from: s.bus.pos, to: s.defenders[e.target].pos, color: 0xffffff, ttl: 120 });
       } else if (e.kind === 'defenderShot') {
-        const color = s.defenders[e.source].type === 'balconero' ? 0xce93d8 : 0x64b5f6;
-        this.flashes.push({ from: s.defenders[e.source].pos, to: s.bus.pos, color, ttl: 120 });
+        const source = s.defenders[e.source];
+        const color = source.type === 'balconero' ? 0xce93d8 : 0x64b5f6;
+        if (source.type === 'balconero') this.throwPot(source.pos, s.bus.pos);
+        else if (source.type === 'barra') this.throwStone(source.pos, s.bus.pos);
+        else this.flashes.push({ from: source.pos, to: s.bus.pos, color, ttl: 120 });
         if (this.busSprite) this.tweens.add({ targets: this.busSprite, angle: { from: -2, to: 2 }, duration: 60, yoyo: true });
       } else if (e.kind === 'defenderRevealed') {
         this.floatText(s.defenders[e.target].pos, '¡!', COLORS.bad, 22);
       } else if (e.kind === 'defenderKilled') {
         this.floatText(s.defenders[e.target].pos, `+$${e.reward}`, COLORS.gold);
+      } else if (e.kind === 'trapitoTheft') {
+        this.floatText(s.defenders[e.source].pos, e.coins > 0 ? `−$${e.coins}` : 'Se fue sin cambio', COLORS.bad);
       } else if (e.kind === 'actionUsed') {
         playActionFx(e.action, {
           scene: this,
           bus: this.toScreen(s.bus.pos),
           targets: e.targets.map((id) => this.toScreen(s.defenders[id].pos)),
-          delayMs: e.delayMs / this.speed,
+          targetArt: e.targets.map((id) => {
+            const defender = s.defenders[id];
+            return {
+              point: { ...this.toScreen(defender.pos), y: this.toScreen(defender.pos).y - (defender.type === 'balconero' ? 41 : 0) },
+              key: unitTextureKey(defender.type, defender.variant),
+              frame: unitFrame(defender, s.timeMs),
+            };
+          }),
+          delayMs: e.delayMs,
+          effectMs: s.balance.actions[e.action].power,
         });
       }
     }
@@ -309,11 +419,168 @@ export class GameScene extends Phaser.Scene {
     this.tweens.add({ targets: t, y: sp.y - 100, alpha: 0, duration: 1100, onComplete: () => t.destroy() });
   }
 
+  /** The two intervention events are intentionally scene-owned: the simulation stays deterministic. */
+  private maybeStartQte() {
+    if (this.activeQte || this.paused || this.ended) return;
+    const next = this.qteSchedule[0];
+    if (!next || this.sim.timeMs < next.atMs) return;
+    this.qteSchedule.shift();
+    if (next.kind === 'fan') this.startFanQte();
+    else this.startMobileQte();
+  }
+
+  private startFanQte() {
+    this.activeQte = 'fan';
+    this.fan = { elapsedMs: 0, hits: 0 };
+    this.fanStartedAt = this.sim.timeMs;
+    const c = this.add.container(0, 0).setScrollFactor(0).setDepth(DEPTH.modal + 12);
+    const halo = this.add.circle(0, 0, fanConfig.hitRadius, 0x16233a, 0.4).setStrokeStyle(3, 0xffdf75, 0.9).setName('halo');
+    const actor = hasTexture(this, 'gordo_ventilador') ? this.add.image(0, 0, 'gordo_ventilador', 0).setDisplaySize(142, 142).setName('actor') : this.add.image(0, 0, 'accion_refuerzos').setDisplaySize(110, 110);
+    const warning = this.add.text(0, -98, '¡GORDO VENTILADOR!\nCLICKEALO PARA EMPUJARLO', { fontFamily: FONT, fontSize: '13px', color: '#fff6c3', align: 'center', stroke: '#000', strokeThickness: 4 }).setOrigin(0.5);
+    const counter = this.add.text(0, 91, `0 / ${fanConfig.hitsRequired}`, { fontFamily: FONT, fontSize: '20px', color: '#ffdf75', fontStyle: 'bold', stroke: '#000', strokeThickness: 4 }).setOrigin(0.5).setName('counter');
+    c.add([halo, actor, warning, counter]);
+    this.fanRoot = c;
+    this.updateQte();
+  }
+
+  private finishFanQte(saved: boolean) {
+    if (this.activeQte !== 'fan') return;
+    this.fanRoot?.destroy();
+    this.fanRoot = null;
+    this.fan = null;
+    this.activeQte = null;
+    if (saved) {
+      this.showQtePip('fan');
+      return;
+    }
+    rewindBus(this.sim, 2);
+    this.floatText(this.sim.bus.pos, '¡El ventilador lo empujó 2 cuadras!', COLORS.bad, 18);
+  }
+
+  private startMobileQte() {
+    this.activeQte = 'mobile';
+    const w = this.scale.width, h = this.scale.height;
+    const root = this.add.container(0, 0).setScrollFactor(0).setDepth(DEPTH.modal + 10);
+    const panel = this.add.rectangle(w / 2, h - 128, 740, 150, 0x111c31, 0.94).setStrokeStyle(3, 0xffdb75);
+    const title = this.add.text(w / 2, h - 192, 'MÓVIL DEL CANAL · MANTENÉ EL CLICK Y COPIÁ EL TRAZO', { fontFamily: FONT, fontSize: '13px', color: '#ffffff', stroke: '#000', strokeThickness: 4 }).setOrigin(0.5);
+    const route = [{ x: w / 2 - 320, y: h - 110 }, { x: w / 2 - 175, y: h - 151 }, { x: w / 2 - 25, y: h - 95 }, { x: w / 2 + 125, y: h - 148 }, { x: w / 2 + 305, y: h - 110 }];
+    const guide = this.add.graphics().setScrollFactor(0).setDepth(DEPTH.modal + 11);
+    guide.lineStyle(3, 0xffdb75, 0.9);
+    for (let i = 1; i < route.length; i++) guide.lineBetween(route[i - 1].x, route[i - 1].y, route[i].x, route[i].y);
+    route.forEach((p) => guide.fillStyle(0xffdb75, 1).fillCircle(p.x, p.y, 5));
+    const ink = this.add.graphics().setScrollFactor(0).setDepth(DEPTH.modal + 12);
+    const van = this.add.container(route[0].x, route[0].y).setDepth(DEPTH.modal + 13).setScrollFactor(0);
+    van.add([this.add.rectangle(0, 0, 54, 27, 0xf6f2df).setStrokeStyle(3, 0x22354a), this.add.rectangle(14, -12, 20, 13, 0x8cc4e3).setStrokeStyle(2, 0x22354a), this.add.text(-16, -3, 'TV', { fontFamily: FONT, fontSize: '10px', color: '#d84343' })]);
+    root.add([panel, title, guide, ink, van]);
+    this.mobileQte = { root, ink, van, route, startedAt: this.time.now, lastCheckpoint: -1, drawing: false, lastPoint: null };
+  }
+
+  private qtePointerDown(pointer: Phaser.Input.Pointer) {
+    if (this.paused || this.ended) return;
+    if (this.activeQte === 'fan' && this.fan && this.fanRoot) {
+      if (clickFan(this.fan, pointer, this.fanRoot)) {
+        const counter = this.fanRoot.getByName('counter') as Phaser.GameObjects.Text;
+        counter.setText(`${this.fan.hits} / ${fanConfig.hitsRequired}`).setColor('#a8ffb7');
+        const halo = this.fanRoot.getByName('halo') as Phaser.GameObjects.Arc;
+        halo.setFillStyle(0x6bffb0, 0.55);
+        this.tweens.add({ targets: halo, fillAlpha: 0.12, duration: 200 });
+        if (this.fan.hits >= fanConfig.hitsRequired) this.finishFanQte(true);
+      }
+      return;
+    }
+    if (this.activeQte !== 'mobile' || !this.mobileQte) return;
+    this.mobileQte.drawing = true;
+    this.mobileQte.lastPoint = { x: pointer.x, y: pointer.y };
+    this.qtePointerMove(pointer);
+  }
+
+  private qtePointerMove(pointer: Phaser.Input.Pointer) {
+    const qte = this.mobileQte;
+    if (this.activeQte !== 'mobile' || !qte || !qte.drawing) return;
+    const current = { x: pointer.x, y: pointer.y };
+    if (qte.lastPoint) qte.ink.lineStyle(4, 0x6debf2, 1).lineBetween(qte.lastPoint.x, qte.lastPoint.y, current.x, current.y);
+    qte.lastPoint = current;
+    const next = qte.route[qte.lastCheckpoint + 1];
+    if (next && Math.hypot(current.x - next.x, current.y - next.y) < 36) qte.lastCheckpoint++;
+    if (qte.lastCheckpoint === qte.route.length - 1) this.finishMobileQte(true);
+  }
+
+  private qtePointerUp() {
+    if (this.mobileQte) this.mobileQte.drawing = false;
+  }
+
+  private finishMobileQte(saved: boolean) {
+    if (this.activeQte !== 'mobile') return;
+    this.mobileQte?.root.destroy();
+    this.mobileQte = null;
+    this.activeQte = null;
+    if (saved) {
+      this.showQtePip('mobile');
+      return;
+    }
+    this.sim.cardTax = Math.max(this.sim.cardTax, 12);
+    this.qteFreezeUntil = this.time.now + 3000;
+    this.floatText(this.sim.bus.pos, 'Móvil del canal: demora + peaje por carta', COLORS.bad, 16);
+  }
+
+  private updateQte() {
+    if (this.activeQte === 'fan' && this.fanRoot && this.fan) {
+      this.fan.elapsedMs = this.sim.timeMs - this.fanStartedAt;
+      const cam = this.cameras.main;
+      const p = this.toScreen(this.sim.bus.pos);
+      const center = fanPosition(this.fan, { x: p.x - cam.scrollX, y: p.y - cam.scrollY }, this.scale);
+      this.fanRoot.setPosition(center.x, center.y);
+      const actor = this.fanRoot.getByName('actor') as Phaser.GameObjects.Image | null;
+      actor?.setFrame(Math.floor(this.fan.elapsedMs / fanConfig.frameMs) % 4);
+      if (this.fan.elapsedMs >= fanConfig.durationMs) this.finishFanQte(false);
+    }
+    const qte = this.mobileQte;
+    if (!qte) return;
+    const t = Math.min(1, (this.time.now - qte.startedAt) / mobileConfig.durationMs);
+    const scaled = t * (qte.route.length - 1);
+    const index = Math.min(qte.route.length - 2, Math.floor(scaled));
+    const local = scaled - index;
+    const a = qte.route[index], b = qte.route[index + 1];
+    qte.van.setPosition(Phaser.Math.Linear(a.x, b.x, local), Phaser.Math.Linear(a.y, b.y, local));
+    if (t >= 1) this.finishMobileQte(false);
+  }
+
+  private clearQte() {
+    this.fanRoot?.destroy();
+    this.mobileQte?.root.destroy();
+    this.fanRoot = null;
+    this.fan = null;
+    this.mobileQte = null;
+    this.activeQte = null;
+  }
+
+  private showQtePip(kind: 'fan' | 'mobile') {
+    const w = this.scale.width;
+    const pip = this.add.container(w - 152, 112).setScrollFactor(0).setDepth(DEPTH.modal + 20);
+    const frame = this.add.rectangle(0, 0, 260, 150, 0x1e3153, 0.96).setStrokeStyle(4, 0xffdb75);
+    const caption = this.add.text(0, 57, kind === 'fan' ? '¡VOLÓ DEL MAPA!' : 'EL NOTERO FUE ABDUCIDO', { fontFamily: FONT, fontSize: '10px', color: '#fff4be', align: 'center' }).setOrigin(0.5);
+    pip.add([frame, caption]);
+    if (kind === 'fan') {
+      const fan = this.add.container(-65, 8);
+      fan.add(this.add.image(0, 0, hasTexture(this, 'gordo_ventilador') ? 'gordo_ventilador' : 'accion_refuerzos', 0).setDisplaySize(90, 90));
+      pip.add(fan);
+      this.tweens.add({ targets: fan, x: 165, y: -54, angle: 720, duration: 1600, ease: 'Cubic.easeOut' });
+    } else {
+      const reporter = this.add.container(66, 2);
+      reporter.add([this.add.rectangle(0, 0, 24, 42, 0x394b70), this.add.circle(0, -31, 11, 0xf0bc86), this.add.rectangle(18, 8, 5, 20, 0xd8d8d8)]);
+      const horde = this.add.text(-110, 10, '● ● ● ● ●', { fontFamily: FONT, fontSize: '26px', color: '#e53935' }).setOrigin(0.5);
+      pip.add([horde, reporter]);
+      this.tweens.add({ targets: horde, x: 38, duration: 900, ease: 'Stepped' });
+      this.tweens.add({ targets: reporter, y: -85, alpha: 0, delay: 850, duration: 700, ease: 'Cubic.easeIn' });
+    }
+    this.time.delayedCall(3300, () => pip.destroy());
+  }
+
   private render() {
     const s = this.sim;
     const g = this.overlay;
     g.clear();
-    const now = this.time.now;
+    const now = s.timeMs;
 
     const busScreen = this.toScreen(s.bus.pos);
     this.bus.setPosition(busScreen.x, busScreen.y + Math.sin(now / 90) * 1.2).setDepth(DEPTH.world + busScreen.y);
@@ -336,6 +603,7 @@ export class GameScene extends Phaser.Scene {
     for (const d of s.defenders) {
       const look = DEFENDER_LOOK[d.type];
       const sp = this.toScreen(d.pos);
+      if (d.type === 'balconero') sp.y -= 41;
       const label = this.labels[d.id];
       const spr = this.defenderSprites[d.id];
       if (!d.revealed) {
@@ -348,7 +616,12 @@ export class GameScene extends Phaser.Scene {
       const scale = (0.3 + 0.7 * pop) * (pop < 1 ? 1 + 0.25 * Math.sin(pop * Math.PI) : 1);
       if (!d.alive) {
         label.setVisible(false);
-        if (spr) spr.setVisible(true).setAlpha(0.35).setAngle(80).setTint(0x777777).setPosition(sp.x, sp.y).setDepth(DEPTH.world + sp.y - 5);
+        if (spr) {
+          const animated = ANIMATED_DEFENDERS.includes(d.type) && spr.texture.frameTotal > 2;
+          if (animated) spr.setFrame(4).setAngle(0).clearTint();
+          else spr.setAngle(d.type === 'balconero' ? 0 : 80).setTint(0x777777);
+          spr.setVisible(defeatAlpha(d, now) > 0).setAlpha(defeatAlpha(d, now)).setPosition(sp.x, sp.y).setDepth(DEPTH.world + sp.y - 5);
+        }
         else {
           g.lineStyle(3, 0x555b66, 1);
           g.lineBetween(sp.x - 6, sp.y - 6, sp.x + 6, sp.y + 6).lineBetween(sp.x - 6, sp.y + 6, sp.x + 6, sp.y - 6);
@@ -358,15 +631,17 @@ export class GameScene extends Phaser.Scene {
       const stunned = d.stunnedLeft > 0;
       let top: number;
       if (spr) {
+        if (spr.texture.frameTotal > 2) spr.setFrame(unitFrame(d, now));
         if (spr.getData('base') === undefined) spr.setData('base', spr.scaleX);
         const base = spr.getData('base') as number;
-        const bob = stunned ? 0 : Math.abs(Math.sin(now / 160 + d.id)) * 3;
+        const bob = stunned || !d.moving || d.type === 'balconero' ? 0 : Math.abs(Math.sin(now / 160 + d.id)) * 1.5;
         spr
           .setVisible(true)
+          .setAlpha(1)
           .setScale(base * scale)
           .setPosition(sp.x, sp.y - bob)
-          .setFlipX(busScreen.x < sp.x)
-          .setDepth(DEPTH.world + sp.y);
+          .setFlipX(d.type === 'balconero' ? false : busScreen.x < sp.x)
+          .setDepth(DEPTH.world + sp.y + (d.type === 'balconero' ? 42 : 0));
         if (stunned) spr.setTint(0x9effd4);
         else spr.clearTint();
         top = sp.y - spr.displayHeight;
@@ -396,6 +671,7 @@ export class GameScene extends Phaser.Scene {
     }
 
     this.fadeOccluders(busScreen);
+    this.renderLamps();
     this.renderForkArrows();
     this.renderHud();
   }
@@ -417,18 +693,47 @@ export class GameScene extends Phaser.Scene {
     const dx = Math.sign(b.x - a.x);
     const dy = Math.sign(b.y - a.y);
     // +col goes down-right on screen, +row down-left, -row up-right, -col up-left.
-    const [key, flip] = dx > 0 ? ['bondi_se', false] : dy > 0 ? ['bondi_se', true] : dy < 0 ? ['bondi_ne', false] : ['bondi_ne', true];
+    const [baseKey, flip] = dx > 0 ? ['bondi_se', false] : dy > 0 ? ['bondi_se', true] : dy < 0 ? ['bondi_ne', false] : ['bondi_ne', true];
+    const key = this.busKeys[baseKey as 'bondi_se' | 'bondi_ne'];
     const spr = this.busSprite!;
-    const team = this.busKeys[key as 'bondi_se' | 'bondi_ne'];
-    if (hasTexture(this, key as string) && spr.texture.key !== team) this.setBusTexture(team);
+    if (spr.texture.key !== key) this.setBusTexture(key);
+    if (spr.texture.frameTotal > 2) spr.setFrame(vehicleFrame(this.sim.timeMs));
     spr.setFlipX(flip as boolean);
   }
 
-  /** Swap the bus texture keeping its on-screen height: the team textures are smaller than the PNGs. */
+  /** Preserve display size when switching between original and repainted strips. */
   private setBusTexture(key: string) {
     const spr = this.busSprite!;
-    spr.setTexture(key);
+    const animated = this.textures.get(key).frameTotal > 2;
+    spr.setTexture(key, animated ? 0 : undefined);
     spr.setScale(this.busDisplay / spr.frame.height);
+  }
+
+  private renderLamps() {
+    for (const d of this.decor) {
+      if (d.kind !== 'farol') continue;
+      const powered = isLampPowered(this.sim, d.grid);
+      d.glow?.setVisible(powered);
+      d.obj.setData('powered', powered);
+      if (d.obj instanceof Phaser.GameObjects.Image) {
+        if (powered) d.obj.clearTint();
+        else d.obj.setTint(0x374657);
+      }
+    }
+  }
+
+  private throwStone(from: Point, to: Point) {
+    const a = this.toScreen(from), b = this.toScreen(to);
+    const stone = this.add.rectangle(a.x, a.y - 24, 5, 4, 0xaab2bd).setStrokeStyle(1, 0x303640).setDepth(DEPTH.floating);
+    const phase = { t: 0 };
+    this.tweens.add({ targets: phase, t: 1, duration: 240, onUpdate: () => stone.setPosition(a.x + (b.x - a.x) * phase.t, a.y - 24 + (b.y - a.y) * phase.t - Math.sin(phase.t * Math.PI) * 22), onComplete: () => stone.destroy() });
+  }
+
+  private throwPot(from: Point, to: Point) {
+    const a = this.toScreen(from), b = this.toScreen(to);
+    const pot = this.add.container(a.x, a.y - 95).setDepth(DEPTH.floating);
+    pot.add([this.add.rectangle(0, 0, 9, 8, 0xb35c38).setStrokeStyle(1, 0x502f28), this.add.rectangle(0, -7, 4, 7, 0x53a24a), this.add.rectangle(2, -10, 6, 4, 0xed4d59)]);
+    this.tweens.add({ targets: pot, x: b.x, y: b.y - 15, angle: 270, duration: 460, ease: 'Quad.easeIn', onComplete: () => pot.destroy() });
   }
 
   private renderForkArrows() {
@@ -469,8 +774,18 @@ export class GameScene extends Phaser.Scene {
 
   private renderHud() {
     const s = this.sim;
+    const exit = this.toScreen(nodePoint(this.level, this.level.exit));
+    const screenExit = { x: exit.x - this.cameras.main.scrollX, y: exit.y - this.cameras.main.scrollY };
+    const onScreen = screenExit.x > 55 && screenExit.x < this.scale.width - 55 && screenExit.y > 180 && screenExit.y < this.scale.height - 140;
+    this.exitHint.setVisible(!onScreen).setPosition(Math.max(40, Math.min(this.scale.width - 40, screenExit.x)), Math.max(170, Math.min(this.scale.height - 140, screenExit.y)));
     const secs = Math.floor(s.timeMs / 1000);
-    const flags = [this.speed === 2 ? 'x2' : '', this.paused ? 'PAUSA' : '', s.bus.slowed ? 'frenado por el sindicalista' : '']
+    const flags = [
+      this.speed === 2 ? 'x2' : '',
+      this.paused ? 'PAUSA' : '',
+      this.time.now < this.qteFreezeUntil ? 'demorado por el móvil' : '',
+      s.bus.blocked ? 'calle cortada: sin refuerzos' : s.bus.slowed ? 'frenado por el sindicalista' : '',
+      s.cardTax ? `peaje de carta +$${s.cardTax}` : '',
+    ]
       .filter(Boolean)
       .join(' · ');
     const inSight = s.defenders.filter((d) => d.revealed && d.alive).length;
@@ -575,7 +890,7 @@ export class GameScene extends Phaser.Scene {
         'Siguiente nivel (N)',
         () => {
           this.registry.set('mapSelected', this.levelIndex + 1);
-          this.scene.start('game', { levelIndex: this.levelIndex + 1, deck: s.deck });
+          this.scene.start(levels[this.levelIndex + 1].mode === 'boss' ? 'boss' : 'game', { levelIndex: this.levelIndex + 1, deck: s.deck });
         },
       ]);
     }

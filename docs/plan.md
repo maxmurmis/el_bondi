@@ -75,7 +75,7 @@ Objetivo: que haya un motivo para volver a jugar. Entre partidas, el jugador cob
   perder paga la mitad. La primera victoria de cada nivel paga un bonus único.
 - ✅ Taller del bondi: 3 mejoras del bondi (vida, blindaje, ataque básico; 5 niveles cada una)
   y niveles de acciones (hasta nivel 5: más efecto, menos costo, menos recarga).
-- ✅ 4 acciones de arranque; cortar la luz y el presidente de la FIFA se desbloquean en el taller.
+- ✅ 4 acciones de arranque; cortar la luz y el presidente de la AFA se desbloquean en el taller.
 - ✅ Niveles en orden: el nivel N se abre al ganar el N−1.
 - ✅ Guardado local (localStorage), tolerante a datos corruptos o bloqueados.
 - ✅ Todo en datos: `frontend/src/data/progression.json`.
@@ -137,6 +137,7 @@ sprites generados por ChatGPT.
 
 - Tutorial de 30 segundos.
 - Ajuste fino del balance con los datos de `runs`.
+- ✅ Taller de mejoras fijas ilimitadas, cartas de una ronda, tres enemigos de calle y dos quick-time events (2026-10-21).
 
 ## Fuera de alcance del MVP
 
@@ -152,3 +153,20 @@ sprites generados por ChatGPT.
 - **Arte inconsistente**: los sprites de IA varían entre generaciones. Se mitiga con un estilo
   fijado temprano y una hoja de estilo por personaje.
 - **Balance**: un TD invertido es menos conocido que uno clásico. Se mitiga con la Fase 1 gris.
+
+
+## Nivel 4 · El Gorilón (pedido de Max, 2026-10-20)
+
+Excepción aprobada al MVP de tres niveles: arena de boss alrededor de la Bombonera. Se desbloquea tras ganar el nivel 3 y aparece en el mapa con pin BOSS. No hay salida ni victoria por distancia: solo se gana al derrotar al Gorilón. El jugador elige avanzar/retroceder (flechas o A/D) y frena con Espacio; también hay botones.
+
+Piedrazo puntual y bombazo de bombo amplio, con zona fija y anticipación. Entre ataques queda vulnerable; oculto no recibe daño. Risa, canto sintetizado, escondite y Topo Gigio al derrotar al jugador. Esbirros trepador/cascotero/abanderado; el último potencia la cadencia cercana sin acumular. Mazo, mejoras, pagos y guardado compartidos con la campaña.
+
+Lógica pura en `game/boss.ts`, parámetros en `data/boss.json`, presentación en `scenes/BossScene.ts`, regiones de sprites en `scenes/bossFrames.ts` y efectos sintetizados en `audio/bossAudio.ts`. `?nivel=4` abre la arena y `?nivel=4&demo` activa el bot. Los tests de recorridos conservan sus reglas para niveles 1–3; la arena usa pruebas propias y se incluye en balance/campaña. El balance automático verifica reglas, pero el ajuste fino de diversión requiere playtest humano.
+
+## Ampliación 2026-10-20
+
+- [x] Rebalancear refuerzos, densidad de encuentros y vida del vehículo.
+- [x] Cubrir barrio con lotes, 20 assets y reglas de esquina.
+- [x] Tres variantes por defensor y poses de caminar, acción y derrota para barra/sindicalista.
+- [x] Micro animado, llamada AFA y corte de luz sobre faroles.
+- [x] Tests de ocupación, variantes, acciones, apagón y frecuencia de blancos.

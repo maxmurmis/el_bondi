@@ -56,3 +56,16 @@ describe('ritmo de la campaña', () => {
     expect(avg(2)).toBeLessThanOrEqual(25);
   });
 });
+
+
+describe('encuentros continuos', () => {
+  it('todas las rutas ofrecen blancos frecuentes sin pausas de más de nueve segundos', () => {
+    levels.forEach((level, i) => {
+      for (const route of allRoutes(level)) {
+        const r = runHeadless(level, 'greedy', { seed: 1, balance: applyUpgrades(balance, PROFILES.medio), deck: PROFILES.medio.deck }, route);
+        expect(r.maxIdleMs, `${level.id}: ${route.join('→')}`).toBeLessThanOrEqual(9000);
+        expect(r.combatFraction).toBeGreaterThanOrEqual(i === 0 ? 0.35 : 0.6);
+      }
+    });
+  });
+});

@@ -4,16 +4,17 @@ import { levels } from './levels';
 import {
   applyRunResult,
   applyUpgrades,
+  buyActionCard,
   buyActionLevel,
   buyBusUpgrade,
   defaultProgress,
   isLevelUnlocked,
   loadProgress,
+  nextBusCost,
   progression,
   runPayout,
   saveProgress,
   setDeck,
-  unlockAction,
   validateProgression,
   type Progress,
 } from './progression';
@@ -32,16 +33,19 @@ describe('progression.json', () => {
 });
 
 describe('cuenta nueva', () => {
-  it('arranca sin plata, con el mazo inicial y solo el nivel 1 abierto', () => {
+  it('arranca sin plata, con cuatro ataques equipados y solo el nivel 1 abierto', () => {
     const p = defaultProgress();
     expect(p.pesos).toBe(0);
-    expect(p.deck).toHaveLength(balance.deckSize);
+    expect(p.loadedActions).toEqual(balance.defaultDeck);
+    expect(p.deck).toEqual(balance.defaultDeck);
     expect(isLevelUnlocked(p, 0)).toBe(true);
     expect(isLevelUnlocked(p, 1)).toBe(false);
   });
 
-  it('sin mejoras, applyUpgrades no cambia el balance', () => {
-    expect(applyUpgrades(balance, defaultProgress())).toEqual(balance);
+  it('sin mejoras, las cartas ofensivas igualan el ataque base', () => {
+    const upgraded = applyUpgrades(balance, defaultProgress());
+    expect(upgraded.actions.bajar_hinchas.power).toBe(upgraded.bus.basicAttack.damage);
+    expect(upgraded.actions.refuerzos.power).toBe(upgraded.bus.basicAttack.damage);
   });
 });
 
@@ -68,9 +72,9 @@ describe('guardado', () => {
     });
     const p = loadProgress(st);
     expect(p.pesos).toBe(0);
-    expect(p.busLevels.vida).toBe(progression.busUpgrades.vida.costs.length);
+    expect(p.busLevels.vida).toBe(99);
     expect(p.actionLevels.bajar_hinchas).toBe(progression.actionUpgrades.maxLevel);
-    expect(p.deck).toEqual(defaultProgress().deck);
+    expect(p.deck).toEqual([]);
   });
 
   it('un storage que tira error no rompe', () => {
@@ -96,24 +100,29 @@ describe('compras', () => {
     const { progress, result } = buyBusUpgrade(rich(), 'vida');
     expect(result).toBe('ok');
     expect(progress.busLevels.vida).toBe(1);
-    expect(progress.pesos).toBe(100_000 - progression.busUpgrades.vida.costs[0]);
+    expect(progress.pesos).toBe(100_000 - progression.busUpgrades.vida.baseCost);
   });
 
-  it('no pasa del nivel máximo', () => {
+  it('sube siempre y el precio es exponencial', () => {
     let p = rich();
-    for (let i = 0; i < progression.busUpgrades.blindaje.costs.length; i++) p = buyBusUpgrade(p, 'blindaje').progress;
-    expect(buyBusUpgrade(p, 'blindaje').result).toBe('max_level');
+    for (let i = 0; i < 10; i++) p = buyBusUpgrade(p, 'blindaje').progress;
+    expect(p.busLevels.blindaje).toBe(10);
+    expect(nextBusCost(p, 'blindaje')).toBeGreaterThan(nextBusCost({ ...p, busLevels: { ...p.busLevels, blindaje: 9 } }, 'blindaje'));
   });
 
-  it('no sube una acción bloqueada', () => {
-    expect(buyActionLevel(rich(), 'presidente_fifa').result).toBe('locked');
+  it('carga una carta para una sola ronda y no la cobra dos veces al cargarla', () => {
+    const { progress } = buyActionCard(rich(), 'refuerzos');
+    expect(progress.loadedActions).toContain('refuerzos');
+    expect(buyActionCard(progress, 'refuerzos').result).toBe('already_unlocked');
   });
 
-  it('desbloquear una acción la deja en nivel 1 y no se cobra dos veces', () => {
-    const { progress } = unlockAction(rich(), 'presidente_fifa');
-    expect(progress.unlockedActions).toContain('presidente_fifa');
-    expect(progress.actionLevels.presidente_fifa).toBe(1);
-    expect(unlockAction(progress, 'presidente_fifa').result).toBe('already_unlocked');
+  it('una cuenta nueva puede cargar y armar su primer mazo sin ahorros', () => {
+    let p: Progress = { ...defaultProgress(), loadedActions: [], deck: [] };
+    const cards = p.unlockedActions.slice(0, balance.deckSize);
+    for (const id of cards) p = buyActionCard(p, id).progress;
+    const decked = setDeck(p, cards);
+    expect(decked.pesos).toBe(0);
+    expect(decked.deck).toEqual(cards);
   });
 
   it('las compras no mutan la cuenta original', () => {
@@ -129,23 +138,42 @@ describe('mazo', () => {
     expect(setDeck(p, ['bajar_hinchas', 'refuerzos', 'jueguitos', 'presidente_fifa'])).toBe(p);
     expect(setDeck(p, ['bajar_hinchas', 'bajar_hinchas', 'jueguitos', 'refuerzos'])).toBe(p);
   });
+  it('repara el guardado anterior con todas las cartas vacías sin perder los ahorros', () => {
+    const p = { ...defaultProgress(), starterDeckGranted: undefined, pesos: 37, loadedActions: [], deck: [] };
+    const loaded = loadProgress(memoryStorage({ el_bondi_progress: JSON.stringify(p) }));
+    expect(loaded.deck).toEqual(balance.defaultDeck);
+    expect(loaded.pesos).toBe(37);
+  });
+  it('el mazo inicial se entrega una sola vez: tras perder se recarga en el Taller', () => {
+    const ended = applyRunResult(defaultProgress(), 0, 'defeat', 0).progress;
+    expect(loadProgress(memoryStorage({ el_bondi_progress: JSON.stringify(ended) })).deck).toEqual([]);
+  });
 });
 
 describe('efecto de las mejoras', () => {
+  it('mejora las especiales de forma permanente y conserva el daño de las dos hinchadas igual a Ataque', () => {
+    const p = buyActionLevel(rich(), 'refuerzos').progress;
+    const b = applyUpgrades(balance, p);
+    expect(b.actions.refuerzos.cost).toBeLessThan(balance.actions.refuerzos.cost);
+    expect(b.actions.refuerzos.cooldownMs).toBeLessThan(balance.actions.refuerzos.cooldownMs);
+    expect(b.actions.refuerzos.power).toBe(b.bus.basicAttack.damage);
+    const j = applyUpgrades(balance, buyActionLevel(rich(), 'jueguitos').progress);
+    expect(j.actions.jueguitos.power).toBeGreaterThan(balance.actions.jueguitos.power);
+    expect(applyRunResult(p, 0, 'defeat', 0).progress.actionLevels.refuerzos).toBe(2);
+  });
   it('cada mejora toca su stat', () => {
     let p = rich();
     p = buyBusUpgrade(p, 'vida').progress;
     p = buyBusUpgrade(p, 'blindaje').progress;
     p = buyBusUpgrade(p, 'ataque').progress;
-    p = buyActionLevel(p, 'bajar_hinchas').progress;
     const b = applyUpgrades(balance, p);
     const bu = progression.busUpgrades;
-    const au = progression.actionUpgrades;
     expect(b.bus.maxHp).toBe(Math.round(balance.bus.maxHp * (1 + bu.vida.perLevel)));
     expect(b.bus.armor).toBeCloseTo(bu.blindaje.perLevel, 6);
     expect(b.bus.basicAttack.damage).toBeCloseTo(balance.bus.basicAttack.damage * (1 + bu.ataque.perLevel), 6);
-    expect(b.actions.bajar_hinchas.power).toBeCloseTo(balance.actions.bajar_hinchas.power * (1 + au.powerPerLevel), 6);
-    expect(b.actions.bajar_hinchas.cost).toBeLessThan(balance.actions.bajar_hinchas.cost);
+    expect(b.actions.bajar_hinchas.power).toBeCloseTo(b.bus.basicAttack.damage, 6);
+    expect(b.actions.refuerzos.power).toBeCloseTo(b.bus.basicAttack.damage, 6);
+    expect(b.actions.bajar_hinchas.cost).toBe(balance.actions.bajar_hinchas.cost);
     expect(balance.bus.armor).toBe(0);
   });
 });

@@ -1,8 +1,8 @@
 import raw from '../data/balance.json';
 
-export type DefenderId = 'barra' | 'lider' | 'sindicalista' | 'musicalizador' | 'balconero';
+export type DefenderId = 'barra' | 'lider' | 'sindicalista' | 'musicalizador' | 'balconero' | 'trapito' | 'cordon' | 'loco_palo';
 
-export const DEFENDER_IDS: DefenderId[] = ['barra', 'lider', 'sindicalista', 'musicalizador', 'balconero'];
+export const DEFENDER_IDS: DefenderId[] = ['barra', 'lider', 'sindicalista', 'musicalizador', 'balconero', 'trapito', 'cordon', 'loco_palo'];
 
 export interface DefenderStats {
   name: string;
@@ -19,6 +19,10 @@ export interface DefenderStats {
   revealTiles: number;
   slowFactor?: number;
   buffMultiplier?: number;
+  /** A one-shot melee unit steals from the run wallet instead of dealing hull damage. */
+  stealCoins?: number;
+  /** A roadblock halts the bus and prevents calling exterior reinforcements while nearby. */
+  roadblock?: boolean;
 }
 
 /**
@@ -40,6 +44,10 @@ export interface ActionStats {
   radiusTiles: number;
   /** Time from use to effect, matching the animation. Targets are fixed at use time. */
   delayMs: number;
+  /** Bounded squads prevent reinforcements from clearing an entire crowd at once. */
+  maxTargets?: number;
+  /** Extra coins added to every special-card use after a failed Channel van QTE. */
+  specialCard?: boolean;
 }
 
 export interface Balance {
@@ -64,6 +72,7 @@ export function validateBalance(b: Balance): string[] {
     if (!b.defenders[d]) problems.push(`defensor ${d} sin stats`);
   }
   for (const [actionId, action] of Object.entries(b.actions)) {
+    if (action.maxTargets !== undefined && (!Number.isInteger(action.maxTargets) || action.maxTargets < 1)) problems.push(`acción ${actionId} con maxTargets inválido`);
     if (!ACTION_KINDS.includes(action.kind)) problems.push(`acción ${actionId} con kind inválido`);
     const row = b.coefficients[actionId];
     if (!row) {
