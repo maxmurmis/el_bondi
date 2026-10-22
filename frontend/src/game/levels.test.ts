@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { allRoutes, levels, routeLength, validateLevel, type LevelDef } from './levels';
 
+const routeLevels = levels.filter((l) => l.mode !== 'boss');
+
 describe('levels.json', () => {
   it('tiene al menos 3 niveles', () => {
     expect(levels.length).toBeGreaterThanOrEqual(3);
@@ -11,20 +13,20 @@ describe('levels.json', () => {
   });
 
   it('cada nivel tiene al menos una bifurcación', () => {
-    for (const level of levels) expect(allRoutes(level).length).toBeGreaterThan(1);
+    for (const level of routeLevels) expect(allRoutes(level).length).toBeGreaterThan(1);
   });
 
   it('cada nivel es más largo y tiene más defensores que el anterior', () => {
-    for (let i = 1; i < levels.length; i++) {
+    for (let i = 1; i < routeLevels.length; i++) {
       const longest = (l: LevelDef) => Math.max(...allRoutes(l).map((r) => routeLength(l, r)));
-      expect(longest(levels[i])).toBeGreaterThan(longest(levels[i - 1]));
-      expect(levels[i].defenders.length).toBeGreaterThan(levels[i - 1].defenders.length);
+      expect(longest(routeLevels[i])).toBeGreaterThan(longest(routeLevels[i - 1]));
+      expect(routeLevels[i].defenders.length).toBeGreaterThan(routeLevels[i - 1].defenders.length);
     }
   });
 
   it('cada nivel suma al menos un tipo de defensor nuevo', () => {
     const seen = new Set<string>();
-    for (const level of levels) {
+    for (const level of routeLevels) {
       const types = new Set(level.defenders.map((d) => d.type));
       expect([...types].some((t) => !seen.has(t))).toBe(true);
       types.forEach((t) => seen.add(t));

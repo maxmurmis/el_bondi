@@ -312,3 +312,15 @@ El juego anima los sprites quietos: los defensores saltan cuando aparecen, rebot
 y se tiñen cuando están aturdidos, y el bondi se sacude con cada golpe. Las acciones se animan
 moviendo los sprites `fx/*` (prompts 26–32) y el ícono de la acción salta sobre el bondi. Si después queremos animaciones cuadro por cuadro, se hacen en
 una segunda pasada.
+
+
+## Nivel 4: Gorilón (2026-10-20)
+
+Assets aprobados por Max: estadio pixel v2, secuencias v1 y monitos v1. Derivados con ImageGen integrado: fondos transparentes, arena sin boss/micro y tira de combate. Se conservan piluso, camiseta azul y oro, proporciones y gesto Topo Gigio de la referencia aportada. Sin escudos, sponsors ni cara humana.
+
+- `boss/arena.png`: 1536×1024, alfa, estadio vacío con calle y casas.
+- `boss/sequences.png`: 1536×1024, alfa, cuatro filas de cuatro poses.
+- `boss/combat.png`: 2172×724, alfa, espera/piedrazo/cansancio.
+- `boss/monitos.png`: 1536×1024, alfa, tres variantes y acciones.
+
+Las regiones y pivotes se registran en `scenes/bossFrames.ts`. Son poses clave animadas por el motor con cambios de cuadro y movimiento; no una animación dibujada con interpolación completa. Cada textura tiene fallback geométrico.

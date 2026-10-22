@@ -12,9 +12,9 @@ La ambientación es el fútbol argentino.
 ## El MVP
 
 - **Vehículo**: el ómnibus de River Plate (referencia: `../referencias/sprites/omnibus-river.png`).
-- **Niveles**: 3, todos en La Boca (referencias: `referencias/nivel/`). Cada nivel suma
+- **Niveles**: 4, todos en La Boca (referencias: `referencias/nivel/`). Cada nivel suma
   defensores nuevos y más difíciles, y un camino más largo y con más bifurcaciones:
-  1. Caminito · 2. Del Valle Iberlucea · 3. La Bombonera.
+  1. Caminito · 2. Del Valle Iberlucea · 3. La Bombonera · 4. El Gorilón (boss fight).
 - **Defensores de Boca** (las "torres"):
 
 | Defensor | Rol de juego | Referencia |
@@ -25,7 +25,7 @@ La ambientación es el fútbol argentino.
 | Musicalizador | Gordo con bombo: potencia el daño de los defensores cercanos | — |
 | Balconero (nivel 3, propuesta D19) | Tira macetas desde los balcones: largo alcance | `nivel/caminito-fachadas.png` |
 
-- **Victoria**: el ómnibus llega al final de la calle con vida > 0.
+- **Victoria**: niveles 1–3, llegar al final con vida > 0; nivel 4, derrotar al Gorilón.
 - **Derrota**: la vida del ómnibus llega a 0.
 - **Mecánica**: el ómnibus avanza solo y tiene un ataque básico débil. El jugador gana monedas por cada enemigo
   derrotado y las gasta en acciones (bajar hinchas del bondi, coimear al comisario, cortar la
@@ -49,3 +49,12 @@ arte 3D. Por eso el plan evita el modelado 3D: los assets son sprites 2D con loo
 - [`DECISIONES.md`](DECISIONES.md): preguntas abiertas para Max, ordenadas por cuánto bloquean.
 - [`DECISIONES_TECNICAS.md`](DECISIONES_TECNICAS.md): decisiones ya tomadas.
 - [`../referencias/`](../referencias/): imágenes de referencia para sprites y level design.
+
+
+## Nivel 4 · El Gorilón (pedido de Max, 2026-10-20)
+
+Excepción aprobada al MVP de tres niveles: arena de boss alrededor de la Bombonera. Se desbloquea tras ganar el nivel 3 y aparece en el mapa con pin BOSS. No hay salida ni victoria por distancia: solo se gana al derrotar al Gorilón. El jugador elige avanzar/retroceder (flechas o A/D) y frena con Espacio; también hay botones.
+
+Piedrazo puntual y bombazo de bombo amplio, con zona fija y anticipación. Entre ataques queda vulnerable; oculto no recibe daño. Risa, canto sintetizado, escondite y Topo Gigio al derrotar al jugador. Esbirros trepador/cascotero/abanderado; el último potencia la cadencia cercana sin acumular. Mazo, mejoras, pagos y guardado compartidos con la campaña.
+
+Lógica pura en `game/boss.ts`, parámetros en `data/boss.json`, presentación en `scenes/BossScene.ts`, regiones de sprites en `scenes/bossFrames.ts` y efectos sintetizados en `audio/bossAudio.ts`. `?nivel=4` abre la arena y `?nivel=4&demo` activa el bot. Los tests de recorridos conservan sus reglas para niveles 1–3; la arena usa pruebas propias y se incluye en balance/campaña. El balance automático verifica reglas, pero el ajuste fino de diversión requiere playtest humano.

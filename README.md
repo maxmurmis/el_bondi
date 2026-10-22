@@ -10,9 +10,9 @@ gasta en un mazo de 4 acciones: bajar hinchas del bondi, llamar refuerzos, coime
 cortar la luz del barrio y más. Cada acción rinde distinto contra cada tipo de defensor. En las
 bifurcaciones, el jugador elige la rama; si no elige, el bondi elige al azar.
 
-El nivel se gana cuando el bondi llega al final de la calle con vida. Cada partida paga
+Los niveles 1–3 se ganan al llegar al final de la calle con vida; el nivel 4 se gana al derrotar al Gorilón. Cada partida paga
 pesos, que se ahorran y se gastan en el Taller del bondi: más vida, blindaje, mejor ataque, acciones
-más fuertes y acciones nuevas. Los 3 niveles se abren en orden.
+más fuertes y acciones nuevas. Los 4 niveles se abren en orden; el cuarto es una boss fight.
 
 **Estado:** Fase 3 (arte). El juego está completo con formas provisorias; los prompts para
 generar el arte con ChatGPT están en [`docs/arte/PROMPTS_GPT.md`](docs/arte/PROMPTS_GPT.md).
@@ -136,3 +136,8 @@ Para publicar una versión: PR de `develop` a `main` y merge.
 
 El juego es una parodia: no usa escudos, sponsors ni caras de personas reales. Las imágenes de
 `referencias/` son material de inspiración y no se publican dentro del juego.
+
+
+## Nivel 4: El Gorilón
+
+Boss fight en la Bombonera, desbloqueada al ganar el nivel 3. Usar `?nivel=4` para probarla directamente. Avanzar: →/D; retroceder: ←/A; frenar: Espacio. Ataque básico automático; 1–4 usan el mazo; P pausa; R reinicia; Esc vuelve al mapa. Ganás al derrotar al boss, sin destino ni límite de vueltas. Parámetros en `frontend/src/data/boss.json`.

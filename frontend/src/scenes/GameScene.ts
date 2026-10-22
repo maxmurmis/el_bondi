@@ -244,7 +244,7 @@ export class GameScene extends Phaser.Scene {
     kb.on('keydown-N', () => {
       if (this.ended && this.levelIndex + 1 < levels.length && isLevelUnlocked(getProgress(this), this.levelIndex + 1)) {
         this.registry.set('mapSelected', this.levelIndex + 1);
-        this.scene.start('game', { levelIndex: this.levelIndex + 1, deck: this.sim.deck });
+        this.scene.start(levels[this.levelIndex + 1].mode === 'boss' ? 'boss' : 'game', { levelIndex: this.levelIndex + 1, deck: this.sim.deck });
       }
     });
   }
@@ -558,7 +558,7 @@ export class GameScene extends Phaser.Scene {
         'Siguiente nivel (N)',
         () => {
           this.registry.set('mapSelected', this.levelIndex + 1);
-          this.scene.start('game', { levelIndex: this.levelIndex + 1, deck: s.deck });
+          this.scene.start(levels[this.levelIndex + 1].mode === 'boss' ? 'boss' : 'game', { levelIndex: this.levelIndex + 1, deck: s.deck });
         },
       ]);
     }

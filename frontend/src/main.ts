@@ -3,6 +3,7 @@ import './style.css';
 import { AchievementsScene } from './scenes/AchievementsScene';
 import { BarrioScene } from './scenes/BarrioScene';
 import { DeckScene } from './scenes/DeckScene';
+import { BossScene } from './scenes/BossScene';
 import { GameScene } from './scenes/GameScene';
 import { MainMenuScene } from './scenes/MainMenuScene';
 import { MapScene } from './scenes/MapScene';
@@ -27,7 +28,7 @@ const game = new Phaser.Game({
   pixelArt: true,
   roundPixels: true,
   scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
-  scene: [PreloadScene, MainMenuScene, BarrioScene, OptionsScene, AchievementsScene, DeckScene, MapScene, ShopScene, GameScene],
+  scene: [PreloadScene, MainMenuScene, BarrioScene, OptionsScene, AchievementsScene, DeckScene, MapScene, ShopScene, GameScene, BossScene],
 });
 
 // Dev only: lets local tooling inspect the running game.

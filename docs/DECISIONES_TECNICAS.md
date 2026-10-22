@@ -9,15 +9,15 @@ Las preguntas todavía abiertas están en [`DECISIONES.md`](DECISIONES.md).
 
 - Nombre (D14, provisorio): **El Bondi (con vos a todas partes)**.
 - Vehículo: ómnibus de River Plate.
-- Niveles: 3, todos en La Boca con el ómnibus de River. Cada nivel suma defensores nuevos y
+- Niveles: 4, todos en La Boca con el ómnibus de River. Cada nivel suma defensores nuevos y
   más difíciles, y un camino más largo y más intrincado.
 - Defensores: barra brava, líder de la barra, sindicalista, musicalizador y balconero (D19).
-- Victoria: el ómnibus llega al final con vida. Derrota: la vida llega a 0.
+- Victoria: llegar al final con vida (niveles 1–3) o derrotar al boss (nivel 4). Derrota: la vida llega a 0.
 - Duración de una partida: 2–3 minutos (D4).
 
 ## Mecánica central (D2, D3)
 
-- **El jugador no controla el ómnibus.** El ómnibus avanza solo por el camino.
+- **Niveles 1–3:** el ómnibus avanza solo por el camino. **Nivel 4:** el jugador puede avanzar, retroceder o frenar en el circuito de la Bombonera.
 - **Bifurcaciones**: el camino puede abrirse en dos o más ramas. El jugador elige la rama
   mientras el ómnibus se acerca, con un click en la flecha de la rama. Si no eligió al llegar a
   la bifurcación, el ómnibus elige al azar con la misma probabilidad para cada rama. Elegir no
@@ -163,3 +163,12 @@ Los números viven en `frontend/src/data/progression.json`.
   autorización.
 - **Auth**: login con Google obligatorio. El backend emite su propio JWT, como en el Prode.
 - **Monetización**: ninguna en el MVP.
+
+
+## Nivel 4 · El Gorilón (pedido de Max, 2026-10-20)
+
+Excepción aprobada al MVP de tres niveles: arena de boss alrededor de la Bombonera. Se desbloquea tras ganar el nivel 3 y aparece en el mapa con pin BOSS. No hay salida ni victoria por distancia: solo se gana al derrotar al Gorilón. El jugador elige avanzar/retroceder (flechas o A/D) y frena con Espacio; también hay botones.
+
+Piedrazo puntual y bombazo de bombo amplio, con zona fija y anticipación. Entre ataques queda vulnerable; oculto no recibe daño. Risa, canto sintetizado, escondite y Topo Gigio al derrotar al jugador. Esbirros trepador/cascotero/abanderado; el último potencia la cadencia cercana sin acumular. Mazo, mejoras, pagos y guardado compartidos con la campaña.
+
+Lógica pura en `game/boss.ts`, parámetros en `data/boss.json`, presentación en `scenes/BossScene.ts`, regiones de sprites en `scenes/bossFrames.ts` y efectos sintetizados en `audio/bossAudio.ts`. `?nivel=4` abre la arena y `?nivel=4&demo` activa el bot. Los tests de recorridos conservan sus reglas para niveles 1–3; la arena usa pruebas propias y se incluye en balance/campaña. El balance automático verifica reglas, pero el ajuste fino de diversión requiere playtest humano.

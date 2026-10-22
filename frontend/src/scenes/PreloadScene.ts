@@ -41,7 +41,7 @@ export class PreloadScene extends Phaser.Scene {
 
     const nivel = Number(params.get('nivel'));
     const escena = params.get('escena');
-    if (nivel >= 1 && nivel <= levels.length) this.scene.start('game', { levelIndex: nivel - 1, deck: getProgress(this).deck });
+    if (nivel >= 1 && nivel <= levels.length) this.scene.start(levels[nivel - 1].mode === 'boss' ? 'boss' : 'game', { levelIndex: nivel - 1, deck: getProgress(this).deck });
     else if (escena && this.scene.get(escena)) this.scene.start(escena);
     else this.scene.start('menu');
   }

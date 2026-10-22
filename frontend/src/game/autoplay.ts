@@ -1,3 +1,4 @@
+import { bossBot, createBoss, stepBoss } from './boss';
 import { balance } from './balance';
 import { levels, outgoing, type LevelDef } from './levels';
 import {
@@ -57,6 +58,14 @@ export function runHeadless(
   opts: SimOptions = {},
   route?: string[],
 ): RunResult {
+  if (level.mode === 'boss') {
+    const s = createBoss(opts);
+    while (s.outcome === 'playing' && s.timeMs < 10 * 60 * 1000) {
+      if (strategy === 'greedy') bossBot(s); else s.bus.direction = 0;
+      stepBoss(s, 100); s.events = [];
+    }
+    return { outcome: s.outcome, timeMs: s.timeMs, hpLeft: Math.round(s.bus.hp), kills: s.kills, coins: s.coins, earned: s.earned };
+  }
   const s = createSim(level, opts);
   if (route) {
     for (let i = 0; i < route.length - 1; i++) {

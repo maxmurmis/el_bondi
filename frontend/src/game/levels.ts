@@ -8,6 +8,7 @@ export interface Point {
 
 export interface LevelDef {
   id: string;
+  mode?: 'boss';
   name: string;
   description: string;
   cols: number;
@@ -49,6 +50,7 @@ export function distanceToSegment(p: Point, a: Point, b: Point): number {
 
 /** Return every route from start to exit as a list of node ids. */
 export function allRoutes(level: LevelDef): string[][] {
+  if (level.mode === 'boss') return [];
   const routes: string[][] = [];
   const walk = (node: string, route: string[]) => {
     if (route.includes(node)) throw new Error(`ciclo en ${level.id} por ${node}`);
@@ -73,6 +75,7 @@ export function routeLength(level: LevelDef, route: string[]): number {
 
 /** Return the list of problems in a level definition; empty means valid. */
 export function validateLevel(level: LevelDef): string[] {
+  if (level.mode === 'boss') return level.defenders.length === 0 && level.edges.length === 0 ? [] : ['la arena no usa rutas ni defensores de recorrido'];
   const problems: string[] = [];
   const inside = (x: number, y: number) => x >= 0 && y >= 0 && x < level.cols && y < level.rows;
   for (const [id, [x, y]] of Object.entries(level.nodes)) {

@@ -30,6 +30,10 @@ const character = (key: string, description: string, display: number): AssetSpec
 });
 
 export const ASSET_SPECS: AssetSpec[] = [
+  { key: 'arena_bombonera', file: 'boss/arena.png', width: 1536, height: 1024, transparent: true, description: 'Bombonera vacía, calles y casas: arena del nivel 4' },
+  { key: 'gorilon_sequences', file: 'boss/sequences.png', width: 1536, height: 1024, transparent: true, description: '16 poses clave: risa/canto, bombo, escondite y Topo Gigio' },
+  { key: 'gorilon_combat', file: 'boss/combat.png', width: 2172, height: 724, transparent: true, description: 'Tres poses de combate: espera, piedrazo y vulnerable' },
+  { key: 'monitos', file: 'boss/monitos.png', width: 1536, height: 1024, transparent: true, description: 'Trepador, cascotero y abanderado, con poses de acción' },
   { key: 'logo', file: 'ui/logo.png', width: 1200, height: 400, transparent: true, description: 'Logo "El Bondi" con el subtítulo "con vos a todas partes"' },
   { key: 'mapa_barrio', file: 'ui/mapa_barrio.png', width: 1280, height: 720, transparent: false, description: 'Mapa ilustrado de La Boca para elegir nivel' },
   { key: 'fondo_menu', file: 'ui/fondo_menu.png', width: 1280, height: 720, transparent: false, description: 'Fondo del menú principal' },
