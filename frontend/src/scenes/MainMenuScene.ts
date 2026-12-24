@@ -12,6 +12,7 @@ export class MainMenuScene extends Phaser.Scene {
 
   create() {
     const w = this.scale.width;
+    const h = this.scale.height;
     menuBackground(this);
     if (hasTexture(this, 'logo')) {
       const logo = this.add.image(w / 2, 150, 'logo');
@@ -30,5 +31,10 @@ export class MainMenuScene extends Phaser.Scene {
     });
     this.input.keyboard?.on('keydown-ENTER', () => this.scene.start('play'));
     this.add.text(w / 2, 540, 'La música arranca con el primer click', { fontFamily: FONT, fontSize: '13px', color: COLORS.text }).setOrigin(0.5).setAlpha(0.8);
+    this.add.text(w - 32, h - 23, 'by Max & Vicha - en el año de su señor, Chiqui Tapia', {
+      fontFamily: FONT,
+      fontSize: '15px',
+      color: COLORS.text,
+    }).setOrigin(1, 1).setAlpha(0.48);
   }
 }
