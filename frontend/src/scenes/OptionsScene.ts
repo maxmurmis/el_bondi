@@ -24,7 +24,10 @@ export class OptionsScene extends Phaser.Scene {
     // removeAll() only detaches: the old buttons would stay alive, invisible and clickable.
     for (const o of [...this.children.list]) o.destroy();
     const w = this.scale.width;
+    const h = this.scale.height;
     const s = getSettings(this);
+    this.add.image(0, 0, 'fondo_opciones_chiqui').setOrigin(0).setDisplaySize(w, h);
+    this.add.rectangle(0, 0, w, h, 0x09121c, 0.56).setOrigin(0);
     this.add.text(w / 2, 80, 'Opciones', { fontFamily: FONT, fontSize: '48px', color: COLORS.text, fontStyle: 'bold' }).setOrigin(0.5);
 
     this.add.text(280, 200, 'Volumen', { fontFamily: FONT, fontSize: '24px', color: COLORS.text });
@@ -51,6 +54,15 @@ export class OptionsScene extends Phaser.Scene {
       this.redraw();
     }, { fill: s.musicOn ? 0x2e7d32 : 0x2b303b, fontSize: 18 });
 
+    this.add.rectangle(w / 2, 500, 760, 88, 0x07111b, 0.78).setStrokeStyle(3, 0xffffff, 0.8);
+    this.add.text(w / 2, 500, 'No trates de entenderla, sentila.', {
+      fontFamily: FONT,
+      fontSize: '30px',
+      color: '#ffffff',
+      fontStyle: 'bold',
+      stroke: '#101820',
+      strokeThickness: 5,
+    }).setOrigin(0.5);
     button(this, 80, 640, 200, 44, '← Volver (Esc)', () => this.scene.start('menu'));
   }
 }
