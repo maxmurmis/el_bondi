@@ -24,6 +24,10 @@ Plan y estado: [`docs/plan.md`](docs/plan.md).
 el_bondi/
 ├── README.md                    ← este archivo
 ├── CLAUDE.md                    ← reglas para agentes de IA que trabajan en el repo
+├── AGENTS.md                    ← apunta a CLAUDE.md, para ChatGPT (Codex)
+├── .claude/skills/
+│   └── nuevo-feature/           ← `/nuevo-feature`: pedido, mockup, código y push con confirmación
+├── .agents/skills/              ← la misma skill para ChatGPT: apunta a la de `.claude/`
 ├── docs/
 │   ├── PROJECT_CONTEXT.md       ← qué es el juego, alcance del MVP, stack
 │   ├── plan.md                  ← plan por fases, con estado y progreso
